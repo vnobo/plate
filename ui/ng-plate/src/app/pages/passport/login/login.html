@@ -251,22 +251,23 @@
               "
               aria-describedby="username-error"
             />
-            @if (errorOf('username'); as message) {
+            @if (usernameError(); as message) {
               <div class="invalid-feedback d-block" id="username-error">{{ message }}</div>
             }
           </div>
           <div class="mb-3">
             <div class="text-end mb-1">
               <!-- shortcut: no forgot-password route yet, so this stays non-clickable; swap to routerLink once the reset-password flow lands -->
-              <a
-                href="javascript:void(0)"
-                class="small"
-                aria-disabled="true"
+              <button
+                type="button"
+                class="btn btn-link p-0 small"
+                disabled
                 i18n-title="@@loginForgotComingSoon"
                 title="即将推出"
                 i18n="@@loginForgotPassword"
-                >忘记密码？</a
               >
+                忘记密码？
+              </button>
             </div>
             <div class="input-icon">
               <label class="input-icon-addon" for="password">
@@ -365,7 +366,7 @@
                       </svg>
                   }
               </button>
-              @if (errorOf('password'); as message) {
+              @if (passwordError(); as message) {
                 <div class="invalid-feedback d-block" id="password-error">{{ message }}</div>
               }
             </div>
@@ -396,10 +397,10 @@
                 <!-- Stacked on phones: two "使用 X 登录" labels side by side do not fit 375px. -->
                 <div class="row row-cols-1 row-cols-sm-2 g-2">
                     <div>
-            <a
+            <button
+              type="button"
               class="btn w-100"
-              href="javascript:void(0)"
-              aria-disabled="true"
+              disabled
               i18n-title="@@loginGithubComingSoon"
               title="即将推出"
             >
@@ -417,13 +418,13 @@
                 />
               </svg>
               <span i18n="@@loginGithubSignIn">使用 Github 登录</span>
-            </a>
+            </button>
           </div>
                     <div>
-            <a
+            <button
+              type="button"
               class="btn w-100"
-              href="javascript:void(0)"
-              aria-disabled="true"
+              disabled
               i18n-title="@@loginWechatComingSoon"
               title="即将推出"
             >
@@ -444,20 +445,21 @@
                 />
               </svg>
               <span i18n="@@loginWechatSignIn">使用 WeChat 登录</span>
-            </a>
+            </button>
           </div>
         </div>
                 <div class="text-center mt-3">
                     <span class="text-secondary" i18n="@@loginNoAccount">还没有账户？ </span>
-          <a
-            href="javascript:void(0)"
-            tabindex="5"
-            aria-disabled="true"
+          <button
+            type="button"
+            class="btn btn-link p-0"
+            disabled
             i18n-title="@@loginSignupComingSoon"
             title="即将推出"
             i18n="@@loginSignUp"
-            >立即注册</a
           >
+            立即注册
+          </button>
         </div>
       </div>
     </div>

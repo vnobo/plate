@@ -94,12 +94,15 @@ export class Login {
   }
 
   /** First error message for a field; only shown after the user touched it, to avoid a page full of red on entry. */
-  protected errorOf(field: 'username' | 'password'): string {
+  private errorOf(field: 'username' | 'password'): string {
     const f = this.loginForm[field]();
     if (!f.invalid() || !(f.dirty() || f.touched())) return '';
     const [first] = f.errors() as Array<{ message?: unknown }>;
     return typeof first?.message === 'string' ? first.message : $localize`:@@login.invalidInput:输入无效`;
   }
+
+  protected readonly usernameError = computed(() => this.errorOf('username'));
+  protected readonly passwordError = computed(() => this.errorOf('password'));
 
   /** Accessible label for the password visibility toggle; kept in the catalog via $localize. */
   protected passwordToggleLabel(): string {

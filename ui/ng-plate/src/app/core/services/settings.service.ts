@@ -10,7 +10,7 @@ export interface PlateTheme {
 
 const SPRING: PlateTheme = {
   id: 'spring',
-  name: '春',
+  name: $localize`:@@settings.theme.springName:春`,
   description: $localize`:@@settings.theme.springDescription:春 · 晨雾中的新生`,
   swatch: '#86c57d',
 };
@@ -19,19 +19,19 @@ export const PLATE_THEMES: ReadonlyArray<PlateTheme> = [
   SPRING,
   {
     id: 'summer',
-    name: '夏',
+    name: $localize`:@@settings.theme.summerName:夏`,
     description: $localize`:@@settings.theme.summerDescription:夏 · 晴空与海风`,
     swatch: '#38a3d4',
   },
   {
     id: 'autumn',
-    name: '秋',
+    name: $localize`:@@settings.theme.autumnName:秋`,
     description: $localize`:@@settings.theme.autumnDescription:秋 · 黄昏的丰收`,
     swatch: '#c4703a',
   },
   {
     id: 'winter',
-    name: '冬',
+    name: $localize`:@@settings.theme.winterName:冬`,
     description: $localize`:@@settings.theme.winterDescription:冬 · 落雪与静谧山峰`,
     swatch: '#b8d2e5',
   },

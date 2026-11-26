@@ -71,15 +71,8 @@ Suggested batches:
   tiny inline script keyed off `<html lang>`; `manifest.webmanifest` needs `lang` and proper
   `name`/`short_name` (currently `ng-plate`).
 - No `hreflang`/canonical; only relevant if the marketing/theme pages are indexed.
-- `layout-header.ts` and `layout-aside.ts` still set `ChangeDetectionStrategy.OnPush`
-  explicitly, against the repository convention.
-- Many menu toggles use `href="javascript:void(0)"`; prefer `<button>` for CSP and keyboard
-  semantics.
 - `pages/platform/welcome` and `pages/dashboard/welcome` are near-duplicates.
 - `@plate/types` is an ambient module in `typings.d.ts` rather than a shared types path.
-- `AGENTS.md` says pnpm 11.22.0 while `package.json` pins 12.x.
-- Localized build prints an `initial` bundle budget warning (1.28 MB vs 1.25 MB); confirm the
-  baseline and either raise the budget or split the chunk.
 - Preview caveat: `pnpm start` serves the source locale only; check English through
   `pnpm build:localized` + `pnpm serve:ssr:ng-plate`.
 

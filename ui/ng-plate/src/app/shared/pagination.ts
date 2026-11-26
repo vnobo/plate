@@ -11,21 +11,22 @@ import { Component, computed, input, output } from '@angular/core';
   selector: 'app-pagination',
   template: `
     <div class="d-flex align-items-center flex-wrap gap-2">
-      <p class="m-0 text-secondary">
-        Showing {{ start() }} to {{ end() }} of {{ totalElements() }} items
+      <p class="m-0 text-secondary" i18n="@@pagination.summary">
+        显示第 {{ start() }} 至 {{ end() }} 条，共 {{ totalElements() }} 条
       </p>
       <div class="ms-auto d-flex align-items-center flex-wrap gap-2">
         <select
           class="form-select form-select-sm w-auto"
           [value]="size()"
           (change)="onSizeChange($event)"
-          aria-label="Items per page"
+          i18n-aria-label="@@pagination.sizeLabel"
+          aria-label="每页条数"
         >
           @for (s of PAGE_SIZES; track s) {
-            <option [value]="s">{{ s }} per page</option>
+            <option [value]="s" i18n="@@pagination.sizeOption">每页 {{ s }} 条</option>
           }
         </select>
-        <nav aria-label="Pagination">
+        <nav i18n-aria-label="@@pagination.navLabel" aria-label="分页">
           <ul class="pagination pagination-sm m-0">
             <li class="page-item" [class.disabled]="page() <= 1">
               <button
@@ -33,7 +34,8 @@ import { Component, computed, input, output } from '@angular/core';
                 class="page-link"
                 [disabled]="page() <= 1"
                 (click)="goto(page() - 1)"
-                aria-label="Previous"
+                i18n-aria-label="@@pagination.previous"
+                aria-label="上一页"
               >
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
@@ -64,7 +66,7 @@ import { Component, computed, input, output } from '@angular/core';
                     class="page-link"
                     (click)="goto(p)"
                     [attr.aria-current]="p === page() ? 'page' : null"
-                    [attr.aria-label]="'Page ' + p"
+                    [attr.aria-label]="pageLabel(p)"
                   >
                     {{ p }}
                   </button>
@@ -77,7 +79,8 @@ import { Component, computed, input, output } from '@angular/core';
                 class="page-link"
                 [disabled]="page() >= totalPages()"
                 (click)="goto(page() + 1)"
-                aria-label="Next"
+                i18n-aria-label="@@pagination.next"
+                aria-label="下一页"
               >
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
@@ -114,6 +117,10 @@ export class Pagination {
   readonly sizeChange = output<number>();
 
   protected readonly PAGE_SIZES = [10, 20, 50];
+
+  protected pageLabel(page: number): string {
+    return $localize`:@@pagination.pageLabel:第 ${page}:PAGE: 页`;
+  }
 
   protected readonly totalPages = computed(() =>
     Math.max(1, Math.ceil(this.totalElements() / this.size())),

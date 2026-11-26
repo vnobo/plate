@@ -28,11 +28,7 @@
             "browser": "src/main.ts",
             "tsConfig": "tsconfig.app.json",
             "inlineStyleLanguage": "scss",
-            "allowedCommonJsDependencies": [
-              "dayjs",
-              "dayjs/locale/zh-cn",
-              "dayjs/plugin/isLeapYear"
-            ],
+            "allowedCommonJsDependencies": ["dayjs", "dayjs/locale/zh-cn"],
             "assets": [
               {
                 "glob": "**/*",
@@ -121,7 +117,11 @@
           "defaultConfiguration": "development"
         },
         "test": {
-          "builder": "@angular/build:unit-test"
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "runner": "vitest",
+            "polyfills": ["@angular/localize/init"]
+          }
         },
         "extract-i18n": {
           "builder": "@angular/build:extract-i18n",

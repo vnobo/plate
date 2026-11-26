@@ -50,6 +50,38 @@
           <context context-type="linenumber">18,20</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="settings.theme.springName" datatype="html">
+        <source>春</source>
+        <target>Spring</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/services/settings.service.ts</context>
+          <context context-type="linenumber">13</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="settings.theme.summerName" datatype="html">
+        <source>夏</source>
+        <target>Summer</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/services/settings.service.ts</context>
+          <context context-type="linenumber">22</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="settings.theme.autumnName" datatype="html">
+        <source>秋</source>
+        <target>Autumn</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/services/settings.service.ts</context>
+          <context context-type="linenumber">29</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="settings.theme.winterName" datatype="html">
+        <source>冬</source>
+        <target>Winter</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/services/settings.service.ts</context>
+          <context context-type="linenumber">36</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="settings.theme.springDescription" datatype="html">
         <source>春 · 晨雾中的新生</source>
         <target>Spring · new growth in morning mist</target>
@@ -593,6 +625,34 @@
           <context context-type="sourcefile">src/app/pages/passport/login/login.ts</context>
           <context context-type="linenumber">53</context>
         </context-group>
+      </trans-unit>
+      <trans-unit id="pagination.summary" datatype="html">
+        <source> 显示第 <x id="INTERPOLATION" equiv-text="{{ start() }}"/> 至 <x id="INTERPOLATION_1" equiv-text="{{ end() }}"/> 条，共 <x id="INTERPOLATION_2" equiv-text="{{ totalElements() }}"/> 条 </source>
+        <target> Showing <x id="INTERPOLATION" equiv-text="{{ start() }}"/> to <x id="INTERPOLATION_1" equiv-text="{{ end() }}"/> of <x id="INTERPOLATION_2" equiv-text="{{ totalElements() }}"/> entries </target>
+      </trans-unit>
+      <trans-unit id="pagination.sizeLabel" datatype="html">
+        <source>每页条数</source>
+        <target>Items per page</target>
+      </trans-unit>
+      <trans-unit id="pagination.sizeOption" datatype="html">
+        <source>每页 <x id="INTERPOLATION" equiv-text="{{ s }}"/> 条</source>
+        <target><x id="INTERPOLATION" equiv-text="{{ s }}"/> per page</target>
+      </trans-unit>
+      <trans-unit id="pagination.navLabel" datatype="html">
+        <source>分页</source>
+        <target>Pagination</target>
+      </trans-unit>
+      <trans-unit id="pagination.previous" datatype="html">
+        <source>上一页</source>
+        <target>Previous</target>
+      </trans-unit>
+      <trans-unit id="pagination.next" datatype="html">
+        <source>下一页</source>
+        <target>Next</target>
+      </trans-unit>
+      <trans-unit id="pagination.pageLabel" datatype="html">
+        <source>第 <x id="PAGE" equiv-text="page"/> 页</source>
+        <target>Page <x id="PAGE" equiv-text="page"/></target>
       </trans-unit>
     </body>
   </file>
