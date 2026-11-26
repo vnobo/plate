@@ -157,15 +157,16 @@ export interface DataTablePageEvent {
         <div class="card-footer d-flex align-items-center">
           <div class="text-muted">
             Showing {{ currentPageIndexValue() * pageSize() + 1 }} -
-            {{ min((currentPageIndexValue() + 1) * pageSize(), filteredData().length) }} of
+            {{ pageEnd() }} of
             {{ filteredData().length }} entries
           </div>
           <div class="ms-auto">
             <ul class="pagination mb-0">
               <li class="page-item" [class.disabled]="currentPageIndexValue() === 0">
-                <a
+                <button
+                  type="button"
                   class="page-link"
-                  href="javascript:void(0)"
+                  [disabled]="currentPageIndexValue() === 0"
                   (click)="goToPage(currentPageIndexValue() - 1)"
                   aria-label="Previous"
                 >
@@ -184,21 +185,22 @@ export interface DataTablePageEvent {
                     <path stroke="none" d="M0 0h24v24H0z" fill="none"></path>
                     <path d="M15 6l-6 6l6 6"></path>
                   </svg>
-                </a>
+                </button>
               </li>
 
               @for (page of pages(); track $index) {
                 <li class="page-item" [class.active]="page === currentPageIndexValue()">
-                  <a class="page-link" href="javascript:void(0)" (click)="goToPage(page)">{{
+                  <button type="button" class="page-link" (click)="goToPage(page)">{{
                     page + 1
-                  }}</a>
+                  }}</button>
                 </li>
               }
 
               <li class="page-item" [class.disabled]="currentPageIndexValue() === totalPages() - 1">
-                <a
+                <button
+                  type="button"
                   class="page-link"
-                  href="javascript:void(0)"
+                  [disabled]="currentPageIndexValue() === totalPages() - 1"
                   (click)="goToPage(currentPageIndexValue() + 1)"
                   aria-label="Next"
                 >
@@ -217,7 +219,7 @@ export interface DataTablePageEvent {
                     <path stroke="none" d="M0 0h24v24H0z" fill="none"></path>
                     <path d="M9 6l6 6l-6 6"></path>
                   </svg>
-                </a>
+                </button>
               </li>
             </ul>
           </div>
@@ -408,6 +410,10 @@ export class DataTableComponent {
     return Math.ceil(totalItems / pageSize);
   });
 
+  protected readonly pageEnd = computed(() =>
+    Math.min((this.currentPageIndexValue() + 1) * this.pageSize(), this.filteredData().length),
+  );
+
   readonly pages = computed(() => {
     const totalPages = this.totalPages();
     const currentPage = this.currentPageIndexValue();
@@ -470,9 +476,5 @@ export class DataTableComponent {
       pageSize: this.pageSize(),
       length: this.filteredData().length,
     });
-  }
-
-  protected min(a: number, b: number): number {
-    return Math.min(a, b);
   }
 }

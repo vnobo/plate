@@ -12,10 +12,11 @@ import { LocaleService, SUPPORTED_LOCALES, type LocaleId } from '@app/core';
     '[class]': 'hostClass()',
   },
   template: `
-    <a
-      href="javascript:void(0)"
+    <button
+      type="button"
       [class]="triggerClass()"
       data-bs-toggle="dropdown"
+      aria-expanded="false"
       i18n-aria-label="@@localeSwitchLabel"
       aria-label="切换语言"
     >
@@ -40,7 +41,7 @@ import { LocaleService, SUPPORTED_LOCALES, type LocaleId } from '@app/core';
         <path d="M12.5 3a17 17 0 0 1 0 18" />
       </svg>
       <span [class]="labelClass()">{{ locale.currentLabel() }}</span>
-    </a>
+    </button>
     <div class="dropdown-menu dropdown-menu-end">
       @for (item of locales; track item.id) {
         <button

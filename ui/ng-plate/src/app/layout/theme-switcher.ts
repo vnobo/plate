@@ -12,10 +12,11 @@ import { PLATE_THEMES, SettingsService } from '@app/core';
     '[class]': 'hostClass()',
   },
   template: `
-    <a
-      href="javascript:void(0)"
+    <button
+      type="button"
       [class]="triggerClass()"
       data-bs-toggle="dropdown"
+      aria-expanded="false"
       i18n-aria-label="@@themeSwitcherLabel"
       aria-label="切换主题"
     >
@@ -40,7 +41,7 @@ import { PLATE_THEMES, SettingsService } from '@app/core';
         <path d="M8 16h8" />
       </svg>
       <span [class]="labelClass()">{{ currentTheme().name }}</span>
-    </a>
+    </button>
     <div class="dropdown-menu dropdown-menu-end dropdown-menu-arrow">
       @for (theme of themes; track theme.id) {
         <button

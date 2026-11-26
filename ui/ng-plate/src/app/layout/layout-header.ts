@@ -1,12 +1,5 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  ElementRef,
-  computed,
-  inject,
-  signal,
-  viewChild,
-} from '@angular/core';
+import { Component, DestroyRef, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpClient } from '@angular/common/http';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
@@ -58,7 +51,6 @@ const TYPE_PRIORITY: NoticeType[] = ['system', 'mention', 'comment', 'like'];
 
 @Component({
   selector: 'header[layout-header]',
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterLink, RouterLinkActive, LocaleSwitcher, ThemeSwitcher],
   host: {
     // Align with the sidebar breakpoint using expand-lg: otherwise between 48rem–61.9375rem the hamburger is hidden while the sidebar is still a drawer, leaving navigation unreachable
@@ -155,15 +147,16 @@ const TYPE_PRIORITY: NoticeType[] = ['system', 'mention', 'comment', 'like'];
       <!-- Action area: season switcher → notifications → language → user, all styled uniformly with .nav-link.
            The four-season spec defines no separate light/dark axis, so there is no mode toggle here. -->
       <div class="navbar-nav flex-row order-md-last ms-auto align-items-center">
-        <!-- Notifications: the red dot relies on the .nav-link > .badge absolute-positioning rule, so it cannot be replaced by btn -->
+        <!-- Notifications: keep .nav-link so the badge absolute-positioning rule still applies -->
         <div class="nav-item dropdown">
-          <a
+          <button
             #notifyToggle
-            href="javascript:void(0)"
+            type="button"
             class="nav-link px-2"
             data-bs-toggle="dropdown"
             data-bs-auto-close="outside"
             aria-label="Notifications"
+            aria-expanded="false"
             (click)="openNotifications()"
           >
             <svg
@@ -187,7 +180,7 @@ const TYPE_PRIORITY: NoticeType[] = ['system', 'mention', 'comment', 'like'];
             @if (unreadCount() > 0) {
               <span class="badge bg-red"></span>
             }
-          </a>
+          </button>
 
           <div class="dropdown-menu dropdown-menu-arrow dropdown-menu-end dropdown-menu-card">
             <div class="card">
@@ -240,14 +233,14 @@ const TYPE_PRIORITY: NoticeType[] = ['system', 'mention', 'comment', 'like'];
                         <div class="col text-truncate">
                           <div class="d-flex align-items-center">
                             <span class="me-1 d-inline-flex" [innerHTML]="iconOf(item.type)"></span>
-                            <a
-                              href="javascript:void(0)"
-                              class="text-body d-block text-truncate"
+                            <button
+                              type="button"
+                              class="btn btn-link p-0 text-body d-block text-truncate"
                               [attr.title]="item.title"
                               (click)="markRead(item.id)"
                             >
                               {{ item.title }}
-                            </a>
+                            </button>
                           </div>
                           <div class="d-flex align-items-center mt-n1">
                             <div class="text-secondary text-truncate" [attr.title]="item.text">
@@ -259,9 +252,9 @@ const TYPE_PRIORITY: NoticeType[] = ['system', 'mention', 'comment', 'like'];
                           </div>
                         </div>
                         <div class="col-auto">
-                          <a
-                            href="javascript:void(0)"
-                            class="list-group-item-actions"
+                          <button
+                            type="button"
+                            class="btn btn-link p-0 list-group-item-actions"
                             [class.show]="item.starred"
                             [attr.aria-label]="item.starred ? 'Unstar' : 'Star'"
                             (click)="toggleStar(item.id)"
@@ -285,7 +278,7 @@ const TYPE_PRIORITY: NoticeType[] = ['system', 'mention', 'comment', 'like'];
                                 d="M12 17.75l-6.172 3.245l1.179 -6.873l-5 -4.867l6.9 -1l3.086 -6.253l3.086 6.253l6.9 1l-5 4.867l1.179 6.873l-6.158 -3.245"
                               />
                             </svg>
-                          </a>
+                          </button>
                         </div>
                       </div>
                     </div>
@@ -351,11 +344,12 @@ const TYPE_PRIORITY: NoticeType[] = ['system', 'mention', 'comment', 'like'];
         </div>
 
         <div class="nav-item dropdown">
-          <a
-            href="javascript:void(0)"
+          <button
+            type="button"
             class="nav-link d-flex lh-1 p-0 px-2"
             data-bs-toggle="dropdown"
             aria-label="Open user menu"
+            aria-expanded="false"
           >
             <span class="avatar avatar-sm bg-primary-lt">{{ userSer.initial() }}</span>
             <!-- Show only the name and nickname; roles/permissions are not exposed in the UI -->
@@ -365,7 +359,7 @@ const TYPE_PRIORITY: NoticeType[] = ['system', 'mention', 'comment', 'like'];
                 <div class="small text-secondary">{{ userSer.nickname() }}</div>
               }
             </div>
-          </a>
+          </button>
           <div class="dropdown-menu dropdown-menu-end dropdown-menu-arrow">
             <!-- Below xl the top bar keeps only the avatar, so the name moves into the menu; otherwise small screens cannot tell who is signed in -->
             <div class="d-xl-none">
@@ -402,7 +396,7 @@ const TYPE_PRIORITY: NoticeType[] = ['system', 'mention', 'comment', 'like'];
               Dashboard
             </a>
             <div class="dropdown-divider"></div>
-            <a href="javascript:void(0)" class="dropdown-item" (click)="logout()">
+            <button type="button" class="dropdown-item" (click)="logout()">
               <svg
                 xmlns="http://www.w3.org/2000/svg"
                 class="icon dropdown-item-icon"
@@ -423,7 +417,7 @@ const TYPE_PRIORITY: NoticeType[] = ['system', 'mention', 'comment', 'like'];
                 <path d="M17 9l3 3" />
               </svg>
               Log out
-            </a>
+            </button>
           </div>
         </div>
       </div>
@@ -436,6 +430,14 @@ export class LayoutHeader {
   protected readonly userSer: UserService = inject(UserService);
   protected readonly layout = inject(LayoutService);
   private readonly http = inject(HttpClient);
+  private readonly destroyRef = inject(DestroyRef);
+  private noticeTimer: ReturnType<typeof setTimeout> | null = null;
+
+  constructor() {
+    this.destroyRef.onDestroy(() => {
+      if (this.noticeTimer !== null) clearTimeout(this.noticeTimer);
+    });
+  }
 
   /** Show one line when the nickname matches the display name, avoiding a duplicate like "Zhang San / Zhang San" */
   protected readonly showNickname = computed(() => {
@@ -527,7 +529,10 @@ export class LayoutHeader {
     if (this.loaded) return;
     this.loaded = true;
     this.loading.set(true);
-    setTimeout(() => this.loading.set(false), 400);
+    this.noticeTimer = setTimeout(() => {
+      this.noticeTimer = null;
+      this.loading.set(false);
+    }, 400);
   }
 
   markRead(id: number): void {
@@ -561,10 +566,13 @@ export class LayoutHeader {
   logout(): void {
     // Explicit logout: first ask the back-end to revoke the HttpOnly remember-me cookie (the front-end cannot read or delete it),
     // and clear local state regardless of whether the server succeeds, otherwise the user stays signed in after clicking logout
-    this.http.get('/oauth2/logout').subscribe({
-      next: () => this.finishLogout(),
-      error: () => this.finishLogout(),
-    });
+    this.http
+      .get('/oauth2/logout')
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => this.finishLogout(),
+        error: () => this.finishLogout(),
+      });
   }
 
   private finishLogout() {
