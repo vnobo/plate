@@ -1,9 +1,9 @@
 import { Component } from '@angular/core';
-import { RouterModule } from '@angular/router';
+import { RouterOutlet } from '@angular/router';
 
 @Component({
   selector: 'app-layout-blank',
-  imports: [RouterModule],
+  imports: [RouterOutlet],
   template: `
     <div class="page">
       <div class="page-wrapper">
