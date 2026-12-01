@@ -28,6 +28,11 @@ configure(subprojects) { project ->
                 "BPE_APPEND_JAVA_TOOL_OPTIONS": "-Dfile.encoding=UTF-8 -XX:+HeapDumpOnOutOfMemoryError" +
                         "-Djava.util.logging.manager=org.apache.logging.log4j.jul.LogManager"
         ]
+        labels = [
+                "org.opencontainers.image.source"     : "https://github.com/vnobo/plate",
+                "org.opencontainers.image.description": "Plate platform container image",
+                "org.opencontainers.image.licenses"   : "MIT"
+        ]
     }
 
     java {
