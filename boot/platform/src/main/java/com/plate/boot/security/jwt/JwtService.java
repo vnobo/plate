@@ -146,7 +146,7 @@ public class JwtService {
             claims.claim(CLAIM_CODE, user.getCode().toString());
         }
         if (tokenType == TokenType.ACCESS) {
-            List<String> authorities = user.getAuthorities().stream()
+            List<String> authorities = user.getAuthorities().parallelStream()
                     .map(GrantedAuthority::getAuthority).sorted().toList();
             claims.claim(CLAIM_AUTHORITIES, authorities);
         }
