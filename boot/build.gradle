@@ -1,12 +1,11 @@
 plugins {
     id 'org.springframework.boot' version "${version}" apply false
     id 'org.graalvm.buildtools.native' version "${graalvmBuildToolsVersion}" apply false
-    id 'io.spring.dependency-management' version '1.1.7'
 }
 
 configure(allprojects) { project ->
 
-    group "com.alex.plate"
+    group = "com.alex.plate"
 
     repositories {
         mavenLocal()
@@ -18,7 +17,6 @@ configure(subprojects) { project ->
 
     apply plugin: "java"
     apply plugin: "org.springframework.boot"
-    apply plugin: "io.spring.dependency-management"
 
     tasks.named("bootBuildImage") {
         createdDate = "now"
@@ -47,19 +45,22 @@ configure(subprojects) { project ->
         }
     }
 
+    configurations.configureEach {
+        resolutionStrategy.dependencySubstitution {
+            substitute module('org.springframework.boot:spring-boot-starter-logging') using module("org.springframework.boot:spring-boot-starter-log4j2:${version}")
+        }
+    }
+
     dependencies {
+        implementation platform(org.springframework.boot.gradle.plugin.SpringBootPlugin.BOM_COORDINATES)
+        annotationProcessor platform(org.springframework.boot.gradle.plugin.SpringBootPlugin.BOM_COORDINATES)
+        testImplementation platform(org.springframework.boot.gradle.plugin.SpringBootPlugin.BOM_COORDINATES)
+
         implementation "com.google.guava:guava:${guavaVersion}"
         implementation "org.springdoc:springdoc-openapi-starter-webflux-ui:${springdocVersion}"
 
         implementation 'org.springframework.boot:spring-boot-starter-actuator'
-        implementation 'org.springframework.boot:spring-boot-starter-integration'
-        implementation 'org.springframework.boot:spring-boot-starter-json'
         implementation 'org.springframework.boot:spring-boot-starter-log4j2'
-        modules {
-            module("org.springframework.boot:spring-boot-starter-logging") {
-                replacedBy("org.springframework.boot:spring-boot-starter-log4j2", "Use Log4j2 instead of Logback")
-            }
-        }
 
         compileOnly 'org.projectlombok:lombok'
         annotationProcessor 'org.springframework.boot:spring-boot-configuration-processor'
