@@ -1,7 +1,7 @@
 package com.plate.boot.relational;
 
 import com.plate.boot.commons.exception.RestServerException;
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.Nullable;
 
 /**
  * HTTP method type enumeration that defines common HTTP method types.

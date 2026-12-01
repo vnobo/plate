@@ -56,7 +56,7 @@ public class Dictionary extends AbstractEntity<Long> {
     @NotBlank(message = "Dictionary type cannot be blank!")
     @Size(max = 128, message = "Dictionary type cannot exceed 128 characters!")
     @Schema(description = "Dictionary type for grouping related items",
-            example = "USER_STATUS", required = true, maxLength = 128)
+            example = "USER_STATUS", requiredMode = Schema.RequiredMode.REQUIRED, maxLength = 128)
     private String dictType;
 
     /**
@@ -68,7 +68,7 @@ public class Dictionary extends AbstractEntity<Long> {
     @NotBlank(message = "Dictionary key cannot be blank!")
     @Size(max = 256, message = "Dictionary key cannot exceed 256 characters!")
     @Schema(description = "Dictionary key - unique identifier within a type",
-            example = "ACTIVE", required = true, maxLength = 256)
+            example = "ACTIVE", requiredMode = Schema.RequiredMode.REQUIRED, maxLength = 256)
     private String dictKey;
 
     /**
@@ -79,7 +79,7 @@ public class Dictionary extends AbstractEntity<Long> {
      */
     @NotBlank(message = "Dictionary value cannot be blank!")
     @Schema(description = "Dictionary value - the actual stored value",
-            example = "1", required = true)
+            example = "1", requiredMode = Schema.RequiredMode.REQUIRED)
     private String dictValue;
 
     /**
@@ -91,7 +91,7 @@ public class Dictionary extends AbstractEntity<Long> {
     @NotBlank(message = "Dictionary label cannot be blank!")
     @Size(max = 512, message = "Dictionary label cannot exceed 512 characters!")
     @Schema(description = "Dictionary label - human-readable display text",
-            example = "Active", required = true, maxLength = 512)
+            example = "Active", requiredMode = Schema.RequiredMode.REQUIRED, maxLength = 512)
     private String dictLabel;
 
     /**

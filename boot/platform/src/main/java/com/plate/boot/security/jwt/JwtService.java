@@ -3,7 +3,6 @@ package com.plate.boot.security.jwt;
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import com.plate.boot.security.SecurityDetails;
 import com.plate.boot.security.SecurityManager;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
@@ -50,7 +49,6 @@ public class JwtService {
     private final JwtEncoder jwtEncoder;
     private final JwtDecoder jwtDecoder;
 
-    @Autowired
     public JwtService(JwtProperties properties, SecurityManager securityManager) {
         this.properties = properties;
         this.securityManager = securityManager;
@@ -125,7 +123,6 @@ public class JwtService {
                         .flatMap(details -> issueTokenPair(details, payload.clientType())));
     }
 
-    @SuppressWarnings("unchecked")
     private static List<String> toAuthorities(Object claim) {
         if (claim instanceof List<?> list) {
             return list.stream().map(String::valueOf).toList();
