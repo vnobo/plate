@@ -7,7 +7,7 @@ import {SettingsService, TokenService} from '@app/core';
 import {LocaleSwitcher} from '@app/layout/locale-switcher';
 import {ThemeSwitcher} from '@app/layout/theme-switcher';
 import {MessageService} from '@app/plugins';
-import {Authentication} from '@plate/types';
+import {Authentication} from '@app/types';
 import {tap} from 'rxjs';
 
 /** Seasonal skin of the split-screen art panel. */

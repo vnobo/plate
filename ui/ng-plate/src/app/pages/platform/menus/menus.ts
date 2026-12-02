@@ -4,7 +4,7 @@ import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { outputToObservable, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MessageService, ModalsService } from '@app/plugins';
 import { Pagination } from '@app/shared/pagination';
-import { Page, Pageable } from '@plate/types';
+import { Page, Pageable } from '@app/types';
 import { delay, tap } from 'rxjs';
 
 import { environment } from '@envs/env';

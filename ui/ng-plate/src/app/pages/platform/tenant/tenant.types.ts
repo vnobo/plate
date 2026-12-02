@@ -1,4 +1,4 @@
-import { Search, UserAuditor } from '@plate/types';
+import { Search, UserAuditor } from '@app/types';
 
 export interface Tenant extends Search {
   id?: number;

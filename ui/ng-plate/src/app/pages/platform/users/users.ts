@@ -7,7 +7,7 @@ import { DestroyRef } from '@angular/core';
 import { outputToObservable, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MessageService, ModalsService } from '@app/plugins';
 import { Pagination } from '@app/shared/pagination';
-import { Page, Pageable } from '@plate/types';
+import { Page, Pageable } from '@app/types';
 import { UserForm } from './user-form';
 import { UserAuthorityForm } from './user-authority-form';
 import { User } from './user.types';

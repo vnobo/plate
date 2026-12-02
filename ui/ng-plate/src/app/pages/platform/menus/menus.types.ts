@@ -1,4 +1,4 @@
-import { Search, UserAuditor } from '@plate/types';
+import { Search, UserAuditor } from '@app/types';
 
 /** 后端 MenuType；FOLDER 只是分组标题，其余才是可点的条目 */
 export type MenuType = 'FOLDER' | 'MENU' | 'LINK' | 'API';

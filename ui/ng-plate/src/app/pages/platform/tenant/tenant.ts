@@ -15,7 +15,7 @@ import { delay, tap } from 'rxjs';
 
 import { MessageService, ModalsService } from '@app/plugins';
 import { Pagination } from '@app/shared/pagination';
-import { Page, Pageable } from '@plate/types';
+import { Page, Pageable } from '@app/types';
 import { environment } from '@envs/env';
 
 import { ROOT_PCODE, Tenant } from './tenant.types';

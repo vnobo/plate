@@ -1,5 +1,5 @@
 import { computed, inject, Service } from '@angular/core';
-import { UserDetails } from '@plate/types';
+import { UserDetails } from '@app/types';
 import { TokenService } from './token.service';
 
 /**

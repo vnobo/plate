@@ -33,7 +33,7 @@ interface SliceSource {
 
 /**
  * The real /page response is a Spring PagedModel: { content, page: { totalElements } }.
- * This differs from Page<T> in @plate/types (top-level totalElements), so we declare the actual shape here.
+ * This differs from Page<T> in @app/types (top-level totalElements), so we declare the actual shape here.
  */
 interface Paged<T> {
   content: T[];

@@ -72,7 +72,7 @@ Suggested batches:
   `name`/`short_name` (currently `ng-plate`).
 - No `hreflang`/canonical; only relevant if the marketing/theme pages are indexed.
 - `pages/platform/welcome` and `pages/dashboard/welcome` are near-duplicates.
-- `@plate/types` is an ambient module in `typings.d.ts` rather than a shared types path.
+- `@app/types` is an ambient module in `typings.d.ts` rather than a shared types path.
 - Preview caveat: `pnpm start` serves the source locale only; check English through
   `pnpm build:localized` + `pnpm serve:ssr:ng-plate`.
 
