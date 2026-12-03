@@ -6,13 +6,20 @@
 > - **Backend** (`boot/`): Spring Boot 4.2.0 / WebFlux / R2DBC / Redis — Java 25, Gradle 9.9.2 (wrapper)
 > - **Frontend** (`ui/ng-plate/`): Angular 22 SSR — TypeScript 6, pnpm 11.22.0, Tabler UI
 >
-> **Nested AGENTS.md — nearest wins for module-specific detail**: backend and frontend context is maintained
-> per-module in `boot/AGENTS.md` and `ui/ng-plate/AGENTS.md`. Agents must read the nearest AGENTS.md for the files
-> they touch; for **module-specific detail** the closest file takes precedence, while the **shared rules in this root
-> file (§0 coding standards, §11 security, §12 commit/PR) remain authoritative** — the two files are deliberately
-> non-overlapping. `AGENTS.md` is the single cross-agent source of truth —
-> tool-specific `CLAUDE.md` shims (only `ui/ng-plate/.claude/CLAUDE.md` exists) are legacy and must not be treated
-> as authoritative. There is **no** root or backend `CLAUDE.md`.
+
+**Division of responsibility** (kept deliberately non-overlapping to avoid drift):
+
+- **This file (root)**: authoritative shared rules — §0 coding standards (Java + TypeScript), §1 dev commands,
+  §2 monorepo, §3–§4 architecture, §5 dependency rules, §6 data model, §7 API contract, §9 Flyway, §10 testing,
+  §11 security, §12 commit/PR.
+- **`boot/AGENTS.md`**: backend-only detail — Gradle module layout, package structure, entity/SQL/cache/security
+  specifics, and backend-only additions to the coding standards.
+- **`ui/ng-plate/AGENTS.md`**: frontend-only detail — Angular/i18n conventions, Tabler wiring, setup commands.
+
+Agents must read the nearest AGENTS.md for the files they touch: for **module-specific detail** the closest file
+takes precedence, while the **shared rules in this root file remain authoritative** across the repo. `AGENTS.md`
+is the single cross-agent source of truth — tool-specific `CLAUDE.md` shims (only `ui/ng-plate/.claude/CLAUDE.md`
+exists) are legacy and must not be treated as authoritative. There is **no** root or backend `CLAUDE.md`.
 
 ---
 
