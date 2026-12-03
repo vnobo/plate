@@ -37,6 +37,7 @@ spring:
     log-request-details: false
   cache:
     type: redis
+    cache-null-values: false
     redis:
       key-prefix: "plate:caches:"
       time-to-live: "10m"
