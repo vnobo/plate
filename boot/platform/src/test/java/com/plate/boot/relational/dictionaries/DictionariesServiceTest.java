@@ -75,7 +75,6 @@ class DictionariesServiceTest {
     void setUp() {
         eventPublisher = mock(ApplicationEventPublisher.class);
         ContextUtils.APPLICATION_EVENT_PUBLISHER = eventPublisher;
-        service.afterPropertiesSet();
     }
 
     @AfterEach

@@ -68,7 +68,6 @@ class LoggersServiceTest {
 
     @BeforeEach
     void setUp() {
-        service.afterPropertiesSet();
     }
 
     @Test

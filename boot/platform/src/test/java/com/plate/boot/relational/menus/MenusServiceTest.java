@@ -39,10 +39,8 @@ import static org.mockito.Mockito.when;
 /**
  * Unit tests for {@link MenusService}.
  * <p>
- * The {@code cache} field inherited from {@link com.plate.boot.commons.base.AbstractCache} is
- * initialised via {@link MenusService#afterPropertiesSet()} in {@link #setUp()}. The static
- * {@link ContextUtils#APPLICATION_EVENT_PUBLISHER} is replaced with a fresh mock per test so that
- * event publishing can be verified without a Spring container.
+ * The static {@link ContextUtils#APPLICATION_EVENT_PUBLISHER} is replaced with a fresh mock per test
+ * so that event publishing can be verified without a Spring container.
  */
 @ExtendWith(MockitoExtension.class)
 class MenusServiceTest {
@@ -76,7 +74,6 @@ class MenusServiceTest {
     void setUp() {
         eventPublisher = mock(ApplicationEventPublisher.class);
         ContextUtils.APPLICATION_EVENT_PUBLISHER = eventPublisher;
-        service.afterPropertiesSet();
     }
 
     @AfterEach
