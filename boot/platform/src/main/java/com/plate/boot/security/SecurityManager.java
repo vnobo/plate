@@ -1,18 +1,15 @@
 package com.plate.boot.security;
 
-import com.plate.boot.commons.base.AbstractCache;
-import com.plate.boot.commons.query.QueryFragment;
 import com.plate.boot.commons.utils.DatabaseUtils;
-import com.plate.boot.security.core.group.authority.GroupAuthority;
 import com.plate.boot.security.core.group.member.GroupMemberRes;
 import com.plate.boot.security.core.tenant.member.TenantMemberRes;
 import com.plate.boot.security.core.user.User;
 import com.plate.boot.security.core.user.UserReq;
 import com.plate.boot.security.core.user.UsersService;
-import com.plate.boot.security.core.user.authority.UserAuthority;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.data.relational.core.query.Criteria;
 import org.springframework.data.relational.core.query.Query;
 import org.springframework.data.relational.core.query.Update;
@@ -34,8 +31,7 @@ import java.util.*;
 import java.util.regex.Pattern;
 
 /**
- * SecurityManager is a service class that extends {@link AbstractCache}
- * to provide security-related operations, such as user details management, password updates,
+ * SecurityManager is a service class that provides security-related operations, such as user details management, password updates,
  * and authority handling for reactive applications. It integrates with database operations
  * asynchronously and supports caching mechanisms for improved performance.
  * This class also serves as a ReactiveUserDetailsService and ReactiveUserDetailsPasswordService,
@@ -59,7 +55,7 @@ import java.util.regex.Pattern;
 @Log4j2
 @Service
 @RequiredArgsConstructor
-public class SecurityManager extends AbstractCache implements ReactiveUserDetailsService, ReactiveUserDetailsPasswordService {
+public class SecurityManager implements ReactiveUserDetailsService, ReactiveUserDetailsPasswordService {
 
     /**
      * OAuth2 bind type pattern for validation
@@ -67,48 +63,9 @@ public class SecurityManager extends AbstractCache implements ReactiveUserDetail
     private static final Pattern OAUTH2_BIND_TYPE_PATTERN = Pattern.compile("^[a-zA-Z0-9_]+$");
 
     /**
-     * Cache key prefixes
+     * Cached read queries, kept in a separate bean so cache proxies are applied.
      */
-    private static final String CACHE_KEY_OAUTH2_PREFIX = "OAUTH2_";
-    private static final String CACHE_KEY_USER_GROUPS_PREFIX = "USER_GROUPS-";
-    private static final String CACHE_KEY_USER_TENANTS_PREFIX = "USER_TENANTS-";
-    private static final String CACHE_KEY_USER_AUTHORITIES_PREFIX = "USER_AUTHORITIES-";
-    private static final String CACHE_KEY_GROUP_AUTHORITIES_PREFIX = "GROUP_AUTHORITIES-";
-
-    /**
-     * Creates a new QueryFragment for querying group members
-     */
-    private QueryFragment createGroupMembersFragment() {
-        return QueryFragment.from("se_group_members a", "join se_groups b on a.group_code=b.code")
-                .column("a.*", "b.name", "b.extend").where("a.user_code = :userCode");
-    }
-
-    /**
-     * Creates a new QueryFragment for querying tenant members
-     */
-    private QueryFragment createTenantMembersFragment() {
-        return QueryFragment.from("se_tenant_members a", "join se_tenants b on a.tenant_code=b.code")
-                .column("a.*", "b.name", "b.extend").where("a.user_code = :userCode");
-    }
-
-    /**
-     * Creates a new QueryFragment for querying user authorities
-     */
-    private QueryFragment createUserAuthorityFragment() {
-        return QueryFragment.from("se_authorities").column("*")
-                .where("user_code = :userCode");
-    }
-
-    /**
-     * Creates a new QueryFragment for querying group authorities
-     */
-    private QueryFragment createGroupAuthorityFragment() {
-        return QueryFragment.from("se_group_authorities ga",
-                        "join se_group_members gm on ga.group_code = gm.group_code",
-                        "join se_users su on gm.user_code = su.code",
-                        "join se_groups sg on gm.group_code = sg.code and sg.tenant_code = su.tenant_code")
-                .column("ga.*").where("gm.user_code = :userCode");
-    }
+    private final SecurityQueryCache queryCache;
 
     /**
      * Represents the service layer for handling user-related operations.
@@ -124,12 +81,13 @@ public class SecurityManager extends AbstractCache implements ReactiveUserDetail
      * @param newPassword The new password that will replace the existing one.
      * @return A Mono emitting the updated UserDetails with the new password set.
      */
+    @CacheEvict(cacheNames = "security-manager", allEntries = true)
     @Override
     public @NonNull Mono<@NonNull UserDetails> updatePassword(UserDetails userDetails, String newPassword) {
         Query query = Query.query(Criteria.where("username").is(userDetails.getUsername()).ignoreCase(true));
         Update update = Update.update("password", newPassword);
         return DatabaseUtils.ENTITY_TEMPLATE.update(query, update, User.class)
-                .flatMap(_ -> Mono.just(userDetails)).doAfterTerminate(() -> this.cache.clear());
+                .flatMap(_ -> Mono.just(userDetails));
     }
 
     /**
@@ -161,13 +119,7 @@ public class SecurityManager extends AbstractCache implements ReactiveUserDetail
                 || !StringUtils.hasText(openid)) {
             return Mono.error(new IllegalArgumentException("Invalid bindType or openid parameter"));
         }
-        QueryFragment queryFragment = QueryFragment.from("se_users").column("*")
-                .where("extend->'oauth2'->:bindType->>'openid'::varchar = :openid");
-        queryFragment.put("bindType", bindType);
-        queryFragment.put("openid", openid);
-        var userFlux = DatabaseUtils.query(queryFragment.querySql(), queryFragment, User.class);
-        String cacheKey = CACHE_KEY_OAUTH2_PREFIX + bindType + "_" + openid;
-        return this.queryWithCache(cacheKey, userFlux).singleOrEmpty();
+        return this.queryCache.loadByOauth2(bindType, openid).flatMapMany(Flux::fromIterable).singleOrEmpty();
     }
 
     /**
@@ -181,6 +133,7 @@ public class SecurityManager extends AbstractCache implements ReactiveUserDetail
      * @param openid   the provider's stable user identifier
      * @return a {@link Mono} emitting the number of updated rows (0 when the user is unknown)
      */
+    @CacheEvict(cacheNames = "security-manager", allEntries = true)
     public Mono<@NonNull Long> bindOauth2(String username, String bindType, String openid) {
         if (!StringUtils.hasText(username) || !StringUtils.hasText(bindType)
                 || !OAUTH2_BIND_TYPE_PATTERN.matcher(bindType).matches() || !StringUtils.hasText(openid)) {
@@ -197,8 +150,7 @@ public class SecurityManager extends AbstractCache implements ReactiveUserDetail
                 """;
         return DatabaseUtils.DATABASE_CLIENT.sql(sql)
                 .bind("bindType", bindType).bind("openid", openid).bind("username", username)
-                .fetch().rowsUpdated()
-                .doAfterTerminate(() -> this.cache.clear());
+                .fetch().rowsUpdated();
     }
 
     /**
@@ -209,10 +161,9 @@ public class SecurityManager extends AbstractCache implements ReactiveUserDetail
      * @return A Mono emitting the User object if found, or an empty Mono otherwise.
      */
     public Mono<@NonNull User> loadByUsername(String username) {
-        Query query = Query.query(Criteria.where("username").is(username).ignoreCase(true));
-        var userFlux = DatabaseUtils.query(query, User.class);
-        return this.queryWithCache(username, userFlux).singleOrEmpty().switchIfEmpty(Mono.defer(() ->
-                Mono.error(new UsernameNotFoundException("Login user does not exist, username: " + username))));
+        return this.queryCache.loadByUsername(username).flatMapMany(Flux::fromIterable).singleOrEmpty()
+                .switchIfEmpty(Mono.defer(() ->
+                        Mono.error(new UsernameNotFoundException("Login user does not exist, username: " + username))));
     }
 
     /**
@@ -228,6 +179,7 @@ public class SecurityManager extends AbstractCache implements ReactiveUserDetail
     @Override
     public @NonNull Mono<@NonNull UserDetails> findByUsername(@NonNull String username) {
         return this.loadUserDetails(username)
+                .publishOn(Schedulers.boundedElastic())
                 .doOnSuccess(details -> this.loginSuccess(details.getUsername())
                         .subscribe(res -> log.debug("Login successful! Login info modified: {}", res)));
     }
@@ -287,10 +239,7 @@ public class SecurityManager extends AbstractCache implements ReactiveUserDetail
      * once the asynchronous operation completes successfully.
      */
     private Mono<@NonNull List<GroupMemberRes>> loadGroups(UUID userCode) {
-        QueryFragment fragment = createGroupMembersFragment();
-        fragment.put("userCode", userCode);
-        String cacheKey = CACHE_KEY_USER_GROUPS_PREFIX + userCode;
-        return this.queryWithCache(cacheKey, fragment.querySql(), fragment, GroupMemberRes.class).collectSortedList();
+        return this.queryCache.loadGroups(userCode);
     }
 
     /**
@@ -302,10 +251,7 @@ public class SecurityManager extends AbstractCache implements ReactiveUserDetail
      * @return A Mono that, when subscribed to, emits a sorted list of {@link TenantMemberRes} objects representing the tenant members.
      */
     private Mono<@NonNull List<TenantMemberRes>> loadTenants(UUID userCode) {
-        QueryFragment fragment = createTenantMembersFragment();
-        fragment.put("userCode", userCode);
-        String cacheKey = CACHE_KEY_USER_TENANTS_PREFIX + userCode;
-        return this.queryWithCache(cacheKey, fragment.querySql(), fragment, TenantMemberRes.class).collectSortedList();
+        return this.queryCache.loadTenants(userCode);
     }
 
     /**
@@ -328,10 +274,7 @@ public class SecurityManager extends AbstractCache implements ReactiveUserDetail
      * @return A Flux emitting GrantedAuthority instances representing the authorities assigned to the user.
      */
     private Flux<@NonNull GrantedAuthority> getAuthorities(UUID userCode) {
-        QueryFragment fragment = createUserAuthorityFragment();
-        fragment.put("userCode", userCode);
-        String cacheKey = CACHE_KEY_USER_AUTHORITIES_PREFIX + userCode;
-        return this.queryWithCache(cacheKey, fragment.querySql(), fragment, UserAuthority.class).cast(GrantedAuthority.class);
+        return this.queryCache.getAuthorities(userCode).flatMapMany(Flux::fromIterable);
     }
 
     /**
@@ -341,10 +284,7 @@ public class SecurityManager extends AbstractCache implements ReactiveUserDetail
      * @return A {@link Flux} emitting {@link GrantedAuthority} instances representing the authorities granted to the group.
      */
     private Flux<@NonNull GrantedAuthority> getGroupAuthorities(@NonNull UUID userCode) {
-        QueryFragment fragment = createGroupAuthorityFragment();
-        fragment.put("userCode", userCode);
-        String cacheKey = CACHE_KEY_GROUP_AUTHORITIES_PREFIX + userCode;
-        return this.queryWithCache(cacheKey, fragment.querySql(), fragment, GroupAuthority.class).cast(GrantedAuthority.class);
+        return this.queryCache.getGroupAuthorities(userCode).flatMapMany(Flux::fromIterable);
     }
 
     /**

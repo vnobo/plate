@@ -1,13 +1,14 @@
 package com.plate.boot.security.core.group.member;
 
-import com.plate.boot.commons.base.AbstractCache;
 import com.plate.boot.commons.query.QueryFragment;
-import com.plate.boot.commons.utils.BeanUtils;
 import com.plate.boot.commons.utils.DatabaseUtils;
 import com.plate.boot.security.core.group.GroupEvent;
 import com.plate.boot.security.core.user.UserEvent;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
+import org.springframework.cache.annotation.CacheConfig;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.context.event.EventListener;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -28,7 +29,8 @@ import reactor.core.publisher.Mono;
 @Log4j2
 @Service
 @RequiredArgsConstructor
-public class GroupMembersService extends AbstractCache {
+@CacheConfig(cacheNames = "group-members")
+public class GroupMembersService {
 
     private final GroupMembersRepository memberRepository;
 
@@ -39,10 +41,11 @@ public class GroupMembersService extends AbstractCache {
      * @param pageable Pagination information
      * @return A Flux of GroupMemberRes objects matching the search criteria
      */
+    @Cacheable(key = "T(com.plate.boot.commons.utils.BeanUtils).cacheKey(#request,#pageable) + ':data'",
+            unless = "#result == null || #result.isEmpty()", sync = true)
     public Flux<GroupMemberRes> search(GroupMemberReq request, Pageable pageable) {
         QueryFragment fragment = request.toParamSql().pageable(pageable);
-        return super.queryWithCache(BeanUtils.cacheKey(request, pageable), fragment.querySql(),
-                fragment, GroupMemberRes.class);
+        return DatabaseUtils.query(fragment.querySql(), fragment, GroupMemberRes.class);
     }
 
     /**
@@ -52,10 +55,11 @@ public class GroupMembersService extends AbstractCache {
      * @param pageable Pagination information
      * @return A Mono containing a Page of GroupMemberRes objects with pagination metadata
      */
+    @Cacheable(key = "T(com.plate.boot.commons.utils.BeanUtils).cacheKey(#request,#pageable) + ':page'", sync = true)
     public Mono<Page<GroupMemberRes>> page(GroupMemberReq request, Pageable pageable) {
         var searchMono = this.search(request, pageable).collectList();
         QueryFragment fragment = request.toParamSql();
-        var countMono = this.countWithCache(BeanUtils.cacheKey(request), fragment.countSql(), fragment);
+        var countMono = DatabaseUtils.count(fragment.countSql(), fragment);
         return searchMono.zipWith(countMono)
                 .map(tuple2 -> new PageImpl<>(tuple2.getT1(), pageable, tuple2.getT2()));
     }
@@ -66,10 +70,11 @@ public class GroupMembersService extends AbstractCache {
      * @param request The group member operation request
      * @return A Mono containing the operated GroupMember
      */
+    @CacheEvict(allEntries = true)
     public Mono<GroupMember> operate(GroupMemberReq request) {
         var dataMono = DatabaseUtils.ENTITY_TEMPLATE.selectOne(Query.query(request.toCriteria()), GroupMember.class)
                 .defaultIfEmpty(request.toGroupMember());
-        return dataMono.flatMap(this::save).doAfterTerminate(() -> this.cache.clear());
+        return dataMono.flatMap(this::save);
     }
 
     /**
@@ -95,8 +100,9 @@ public class GroupMembersService extends AbstractCache {
      * @param request The group member deletion request
      * @return A Mono representing completion of the deletion operation
      */
+    @CacheEvict(allEntries = true)
     public Mono<Void> delete(GroupMemberReq request) {
-        return this.memberRepository.delete(request.toGroupMember()).doAfterTerminate(() -> this.cache.clear());
+        return this.memberRepository.delete(request.toGroupMember());
     }
 
     /**
@@ -105,20 +111,20 @@ public class GroupMembersService extends AbstractCache {
      *
      * @param event The user deletion event
      */
+    @CacheEvict(allEntries = true)
     @EventListener(value = UserEvent.class, condition = "#event.kind.name() == 'DELETE'")
     public void onUserDeletedEvent(UserEvent event) {
         this.memberRepository.deleteByUserCode(event.getEntity().getCode())
-                .doAfterTerminate(() -> this.cache.clear())
                 .subscribe(result -> log.info("Deleted user group for user code: {}," +
                                 "result count: {}.", event.getEntity().getCode(), result),
                         throwable -> log.error("Failed to delete user group for user code: {}",
                                 event.getEntity().getCode(), throwable));
     }
 
+    @CacheEvict(allEntries = true)
     @EventListener(value = GroupEvent.class, condition = "#event.kind.name() == 'DELETE'")
     public void onUserDeletedEvent(GroupEvent event) {
         this.memberRepository.deleteByGroupCode(event.getEntity().getCode())
-                .doAfterTerminate(() -> this.cache.clear())
                 .subscribe(result -> log.info("Deleted group members for group coe: {}," +
                         " result count: {}.", event.getEntity().getCode(), result));
     }

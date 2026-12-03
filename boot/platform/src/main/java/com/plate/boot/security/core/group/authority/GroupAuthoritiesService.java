@@ -1,12 +1,14 @@
 package com.plate.boot.security.core.group.authority;
 
 
-import com.plate.boot.commons.base.AbstractCache;
-import com.plate.boot.commons.utils.BeanUtils;
+import com.plate.boot.commons.utils.DatabaseUtils;
 import com.plate.boot.relational.menus.MenuEvent;
 import com.plate.boot.security.core.group.GroupEvent;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
+import org.springframework.cache.annotation.CacheConfig;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.context.event.EventListener;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.relational.core.query.Query;
@@ -27,7 +29,8 @@ import java.util.Set;
 @Log4j2
 @Service
 @RequiredArgsConstructor
-public class GroupAuthoritiesService extends AbstractCache {
+@CacheConfig(cacheNames = "group-authorities")
+public class GroupAuthoritiesService {
 
     private final GroupAuthoritiesRepository authoritiesRepository;
 
@@ -38,9 +41,11 @@ public class GroupAuthoritiesService extends AbstractCache {
      * @param pageable Pagination information
      * @return A Flux of GroupAuthority objects matching the search criteria
      */
+    @Cacheable(key = "T(com.plate.boot.commons.utils.BeanUtils).cacheKey(#request,#pageable) + ':data'",
+            unless = "#result == null || #result.isEmpty()", sync = true)
     public Flux<GroupAuthority> search(GroupAuthorityReq request, Pageable pageable) {
         Query query = Query.query(request.toCriteria()).with(pageable);
-        return super.queryWithCache(BeanUtils.cacheKey(request, pageable), query, GroupAuthority.class);
+        return DatabaseUtils.query(query, GroupAuthority.class);
     }
 
     /**
@@ -49,11 +54,11 @@ public class GroupAuthoritiesService extends AbstractCache {
      * @param request The group authority operation request
      * @return A Mono containing the operated GroupAuthority
      */
+    @CacheEvict(allEntries = true)
     public Mono<GroupAuthority> operate(GroupAuthorityReq request) {
         return this.authoritiesRepository
                 .findByGroupCodeAndAuthority(request.getGroupCode(), request.getAuthority())
-                .switchIfEmpty(Mono.defer(() -> this.save(request.toGroupAuthority())))
-                .doAfterTerminate(() -> this.cache.clear());
+                .switchIfEmpty(Mono.defer(() -> this.save(request.toGroupAuthority())));
     }
 
     /**
@@ -79,23 +84,23 @@ public class GroupAuthoritiesService extends AbstractCache {
      * @param request The group authority deletion request
      * @return A Mono representing completion of the deletion operation
      */
+    @CacheEvict(allEntries = true)
     public Mono<Void> delete(GroupAuthorityReq request) {
-        return this.authoritiesRepository.delete(request.toGroupAuthority())
-                .doAfterTerminate(() -> this.cache.clear());
+        return this.authoritiesRepository.delete(request.toGroupAuthority());
     }
 
+    @CacheEvict(allEntries = true)
     @EventListener(value = GroupEvent.class, condition = "#event.kind.name() == 'DELETE'")
     public void onUserDeletedEvent(GroupEvent event) {
         this.authoritiesRepository.deleteByGroupCode(event.getEntity().getCode())
-                .doAfterTerminate(() -> this.cache.clear())
                 .subscribe(res -> log.debug("Deleted group authorities by code [{}], " +
                         "result count [{}].", event.getEntity().getCode(), res));
     }
 
+    @CacheEvict(allEntries = true)
     @EventListener(value = MenuEvent.class, condition = "#event.kind.name() == 'DELETE'")
     public void onMenuDeletedEvent(MenuEvent event) {
         this.authoritiesRepository.deleteByAuthorityIn(Set.of(event.getEntity().getAuthority()))
-                .doAfterTerminate(() -> this.cache.clear())
                 .subscribe(res -> log.debug("Deleted group authorities by authority [{}], " +
                         "result count [{}].", event.getEntity().getCode(), res));
     }

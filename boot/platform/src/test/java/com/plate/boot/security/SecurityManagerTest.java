@@ -8,7 +8,6 @@ import com.plate.boot.security.core.user.UsersService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.cache.CacheManager;
 import org.springframework.data.r2dbc.core.R2dbcEntityTemplate;
 import org.springframework.data.relational.core.query.Query;
 import org.springframework.data.relational.core.query.Update;
@@ -40,8 +39,7 @@ import static org.mockito.Mockito.when;
  * Unit tests for {@link SecurityManager} (no Spring / R2DBC connection required).
  * <p>
  * The static {@link DatabaseUtils} collaborators ({@code ENTITY_TEMPLATE},
- * {@code DATABASE_CLIENT}, {@code MAX_IN_MEMORY_SIZE}) and {@link ContextUtils#CACHE_MANAGER}
- * are mocked per test and restored afterwards.
+ * {@code DATABASE_CLIENT}, {@code MAX_IN_MEMORY_SIZE}) are mocked per test and restored afterwards.
  */
 class SecurityManagerTest {
 
@@ -56,7 +54,6 @@ class SecurityManagerTest {
     private R2dbcEntityTemplate savedTemplate;
     private DatabaseClient savedClient;
     private DataSize savedMaxSize;
-    private CacheManager savedCacheManager;
     private JsonMapper savedObjectMapper;
 
     @BeforeEach
@@ -64,15 +61,12 @@ class SecurityManagerTest {
         savedTemplate = DatabaseUtils.ENTITY_TEMPLATE;
         savedClient = DatabaseUtils.DATABASE_CLIENT;
         savedMaxSize = DatabaseUtils.MAX_IN_MEMORY_SIZE;
-        savedCacheManager = ContextUtils.CACHE_MANAGER;
         savedObjectMapper = ContextUtils.OBJECT_MAPPER;
 
-        ContextUtils.CACHE_MANAGER = null;
         ContextUtils.OBJECT_MAPPER = JsonMapper.builder().build();
 
         usersService = mock(UsersService.class);
-        manager = new SecurityManager(usersService);
-        manager.afterPropertiesSet();
+        manager = new SecurityManager(new SecurityQueryCache(), usersService);
 
         entityTemplate = mock(R2dbcEntityTemplate.class);
         databaseClient = mock(DatabaseClient.class);
@@ -93,7 +87,6 @@ class SecurityManagerTest {
         DatabaseUtils.ENTITY_TEMPLATE = savedTemplate;
         DatabaseUtils.DATABASE_CLIENT = savedClient;
         DatabaseUtils.MAX_IN_MEMORY_SIZE = savedMaxSize;
-        ContextUtils.CACHE_MANAGER = savedCacheManager;
         ContextUtils.OBJECT_MAPPER = savedObjectMapper;
     }
 

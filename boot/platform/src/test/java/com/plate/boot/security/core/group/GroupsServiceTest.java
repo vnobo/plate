@@ -12,7 +12,6 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.cache.CacheManager;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -51,20 +50,15 @@ class GroupsServiceTest {
     @InjectMocks
     private GroupsService service;
 
-    private CacheManager savedCacheManager;
 
     @BeforeEach
     void setUp() {
-        savedCacheManager = ContextUtils.CACHE_MANAGER;
-        ContextUtils.CACHE_MANAGER = null;
-        service.afterPropertiesSet();
         ContextUtils.APPLICATION_EVENT_PUBLISHER = eventPublisher;
     }
 
     @AfterEach
     void tearDown() {
         ContextUtils.APPLICATION_EVENT_PUBLISHER = null;
-        ContextUtils.CACHE_MANAGER = savedCacheManager;
     }
 
     @Test
@@ -277,7 +271,7 @@ class GroupsServiceTest {
                         assertThat(page.getContent()).containsExactly(group);
                         assertThat(page.getSize()).isEqualTo(pageable.getPageSize());
                         assertThat(page.getNumber()).isEqualTo(pageable.getPageNumber());
-                        // countWithCache returns 0 on cache-miss, and PageImpl re-derives the
+                        // the count query returns 0 when no rows match, and PageImpl re-derives the
                         // total as offset + content.size() for this partial last page.
                         assertThat(page.getTotalElements()).isEqualTo(1L);
                     })

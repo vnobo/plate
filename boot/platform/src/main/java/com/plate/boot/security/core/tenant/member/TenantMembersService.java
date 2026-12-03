@@ -1,13 +1,14 @@
 package com.plate.boot.security.core.tenant.member;
 
-import com.plate.boot.commons.base.AbstractCache;
 import com.plate.boot.commons.query.QueryFragment;
-import com.plate.boot.commons.utils.BeanUtils;
 import com.plate.boot.commons.utils.DatabaseUtils;
 import com.plate.boot.security.core.tenant.TenantEvent;
 import com.plate.boot.security.core.user.UserEvent;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
+import org.springframework.cache.annotation.CacheConfig;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.context.event.EventListener;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -32,7 +33,8 @@ import java.util.UUID;
 @Log4j2
 @Service
 @RequiredArgsConstructor
-public class TenantMembersService extends AbstractCache {
+@CacheConfig(cacheNames = "tenant-members")
+public class TenantMembersService {
 
     /**
      * Repository for tenant member operations.
@@ -46,10 +48,11 @@ public class TenantMembersService extends AbstractCache {
      * @param pageable the pagination information
      * @return a Flux of TenantMemberRes objects matching the search criteria
      */
+    @Cacheable(key = "T(com.plate.boot.commons.utils.BeanUtils).cacheKey(#request,#pageable) + ':data'",
+            unless = "#result == null || #result.isEmpty()", sync = true)
     public Flux<TenantMemberRes> search(TenantMemberReq request, Pageable pageable) {
         QueryFragment fragment = request.toParamSql().pageable(pageable);
-        return super.queryWithCache(BeanUtils.cacheKey(request, pageable), fragment.querySql(),
-                fragment, TenantMemberRes.class);
+        return DatabaseUtils.query(fragment.querySql(), fragment, TenantMemberRes.class);
     }
 
     /**
@@ -59,10 +62,11 @@ public class TenantMembersService extends AbstractCache {
      * @param pageable the pagination information
      * @return a Mono of Page containing TenantMemberRes objects
      */
+    @Cacheable(key = "T(com.plate.boot.commons.utils.BeanUtils).cacheKey(#request,#pageable) + ':page'", sync = true)
     public Mono<Page<TenantMemberRes>> page(TenantMemberReq request, Pageable pageable) {
         var searchMono = this.search(request, pageable).collectList();
         QueryFragment queryFragment = request.toParamSql();
-        Mono<Long> countMono = this.countWithCache(BeanUtils.cacheKey(request), queryFragment.countSql(), queryFragment);
+        Mono<Long> countMono = DatabaseUtils.count(queryFragment.countSql(), queryFragment);
         return searchMono.zipWith(countMono)
                 .map(tuple2 -> new PageImpl<>(tuple2.getT1(), pageable, tuple2.getT2()));
     }
@@ -75,6 +79,7 @@ public class TenantMembersService extends AbstractCache {
      * @param request the tenant member request containing the details to save
      * @return a Mono of the saved TenantMember object
      */
+    @CacheEvict(allEntries = true)
     @Transactional(rollbackFor = Exception.class)
     public Mono<TenantMember> operate(TenantMemberReq request) {
         var tenantMemberMono = DatabaseUtils.ENTITY_TEMPLATE.selectOne(Query.query(request.toCriteria()), TenantMember.class)
@@ -83,8 +88,7 @@ public class TenantMembersService extends AbstractCache {
             old.setEnabled(true);
             return this.tenantMembersRepository.save(old);
         });
-        return userDefaultTenant(request.getUserCode())
-                .then(tenantMemberMono).doAfterTerminate(() -> this.cache.clear());
+        return userDefaultTenant(request.getUserCode()).then(tenantMemberMono);
     }
 
     /**
@@ -116,10 +120,10 @@ public class TenantMembersService extends AbstractCache {
      *
      * @param event the tenant deletion event
      */
+    @CacheEvict(allEntries = true)
     @EventListener(value = TenantEvent.class, condition = "#event.kind.name() == 'DELETE'")
     public void onUserDeletedEvent(TenantEvent event) {
         this.tenantMembersRepository.deleteByTenantCode(event.getEntity().getCode())
-                .doAfterTerminate(() -> this.cache.clear())
                 .subscribe(result -> log.info("Deleted tenant user for tenant code: {}," +
                                 "result count: {}.", event.getEntity().getCode(), result),
                         throwable -> log.error("Failed to delete tenant user for tenant code: {}",
@@ -132,10 +136,10 @@ public class TenantMembersService extends AbstractCache {
      *
      * @param event the user deletion event
      */
+    @CacheEvict(allEntries = true)
     @EventListener(value = UserEvent.class, condition = "#event.kind.name() == 'DELETE'")
     public void onUserDeletedEvent(UserEvent event) {
         this.tenantMembersRepository.deleteByUserCode(event.getEntity().getCode())
-                .doAfterTerminate(() -> this.cache.clear())
                 .subscribe(result -> log.info("Deleted user tenant for user code: {}," +
                                 "result count: {}.", event.getEntity().getCode(), result),
                         throwable -> log.error("Failed to delete user tenant for user code: {}",

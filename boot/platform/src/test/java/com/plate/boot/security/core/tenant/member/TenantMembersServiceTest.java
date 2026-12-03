@@ -14,7 +14,6 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.cache.CacheManager;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.r2dbc.core.R2dbcEntityTemplate;
@@ -58,20 +57,15 @@ class TenantMembersServiceTest {
 
     private R2dbcEntityTemplate savedTemplate;
 
-    private CacheManager savedCacheManager;
 
     @BeforeEach
     void setUp() {
-        savedCacheManager = ContextUtils.CACHE_MANAGER;
-        ContextUtils.CACHE_MANAGER = null;
-        service.afterPropertiesSet();
         savedTemplate = DatabaseUtils.ENTITY_TEMPLATE;
     }
 
     @AfterEach
     void tearDown() {
         DatabaseUtils.ENTITY_TEMPLATE = savedTemplate;
-        ContextUtils.CACHE_MANAGER = savedCacheManager;
     }
 
     @Test

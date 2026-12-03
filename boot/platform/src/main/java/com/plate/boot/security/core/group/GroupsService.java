@@ -1,10 +1,13 @@
 package com.plate.boot.security.core.group;
 
-import com.plate.boot.commons.base.AbstractCache;
 import com.plate.boot.commons.query.QueryFragment;
 import com.plate.boot.commons.utils.BeanUtils;
 import com.plate.boot.commons.utils.ContextUtils;
+import com.plate.boot.commons.utils.DatabaseUtils;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.CacheConfig;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
@@ -23,7 +26,8 @@ import java.time.Duration;
  */
 @Service
 @RequiredArgsConstructor
-public class GroupsService extends AbstractCache {
+@CacheConfig(cacheNames = "groups")
+public class GroupsService {
 
     private final GroupsRepository groupsRepository;
 
@@ -34,10 +38,11 @@ public class GroupsService extends AbstractCache {
      * @param pageable Pagination parameters
      * @return Stream of group information that meets the conditions
      */
+    @Cacheable(key = "T(com.plate.boot.commons.utils.BeanUtils).cacheKey(#request,#pageable) + ':data'",
+            unless = "#result == null || #result.isEmpty()", sync = true)
     public Flux<Group> search(GroupReq request, Pageable pageable) {
         QueryFragment queryFragment = request.query().pageable(pageable);
-        return super.queryWithCache(BeanUtils.cacheKey(request, pageable),
-                queryFragment.querySql(), queryFragment, Group.class);
+        return DatabaseUtils.query(queryFragment.querySql(), queryFragment, Group.class);
     }
 
     /**
@@ -47,10 +52,11 @@ public class GroupsService extends AbstractCache {
      * @param pageable Pagination parameters
      * @return Paginated results containing group information
      */
+    @Cacheable(key = "T(com.plate.boot.commons.utils.BeanUtils).cacheKey(#request,#pageable) + ':page'", sync = true)
     public Mono<Page<Group>> page(GroupReq request, Pageable pageable) {
         var searchMono = this.search(request, pageable).collectList();
         QueryFragment queryFragment = request.query();
-        var countMono = this.countWithCache(BeanUtils.cacheKey(request), queryFragment.countSql(), queryFragment);
+        var countMono = DatabaseUtils.count(queryFragment.countSql(), queryFragment);
 
         return searchMono.zipWith(countMono)
                 .map(tuple2 -> new PageImpl<>(tuple2.getT1(), pageable, tuple2.getT2()));
@@ -62,13 +68,14 @@ public class GroupsService extends AbstractCache {
      * @param request Group operation request object
      * @return Operated group information
      */
+    @CacheEvict(allEntries = true)
     public Mono<Group> operate(GroupReq request) {
         var dataMono = this.groupsRepository.findByCode(request.getCode()).defaultIfEmpty(request.toGroup());
         dataMono = dataMono.flatMap(data -> {
             BeanUtils.copyProperties(request, data, true);
             return this.save(data);
         });
-        return dataMono.doAfterTerminate(() -> this.cache.clear());
+        return dataMono;
     }
 
     /**
@@ -77,12 +84,12 @@ public class GroupsService extends AbstractCache {
      * @param request Group deletion request object
      * @return Asynchronous response with empty result
      */
+    @CacheEvict(allEntries = true)
     public Mono<Void> delete(GroupReq request) {
         return this.groupsRepository.findByCode(request.getCode())
                 .doOnNext(res -> ContextUtils.eventPublisher(GroupEvent.delete(res)))
                 .delayElement(Duration.ofSeconds(2))
-                .flatMap(this.groupsRepository::delete)
-                .doAfterTerminate(() -> this.cache.clear());
+                .flatMap(this.groupsRepository::delete);
     }
 
     /**

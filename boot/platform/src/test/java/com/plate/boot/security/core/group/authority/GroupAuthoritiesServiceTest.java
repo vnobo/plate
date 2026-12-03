@@ -14,7 +14,6 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.cache.CacheManager;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.relational.core.query.Query;
@@ -47,19 +46,14 @@ class GroupAuthoritiesServiceTest {
     @InjectMocks
     private GroupAuthoritiesService service;
 
-    private CacheManager savedCacheManager;
 
     @BeforeEach
     void setUp() {
-        savedCacheManager = ContextUtils.CACHE_MANAGER;
-        ContextUtils.CACHE_MANAGER = null;
-        service.afterPropertiesSet();
     }
 
     @AfterEach
     void tearDown() {
         ContextUtils.APPLICATION_EVENT_PUBLISHER = null;
-        ContextUtils.CACHE_MANAGER = savedCacheManager;
     }
 
     @Test
