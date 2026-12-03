@@ -71,7 +71,7 @@ class SpringCacheMigrationTest {
 
     @Test
     void everyMigratedServiceDeclaresItsCacheName() {
-        CACHE_NAMES.forEach((type, name) -> assertThat(type.getAnnotation(CacheConfig.class))
+        CACHE_NAMES.forEach((type, _) -> assertThat(type.getAnnotation(CacheConfig.class))
                 .as(type.getSimpleName()).isNotNull());
         CACHE_NAMES.forEach((type, name) -> assertThat(type.getAnnotation(CacheConfig.class).cacheNames())
                 .as(type.getSimpleName()).containsExactly(name));
