@@ -4,7 +4,6 @@ import com.plate.boot.commons.base.AbstractEvent;
 import com.plate.boot.security.SecurityDetails;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.beans.factory.InitializingBean;
-import org.springframework.cache.CacheManager;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
@@ -97,19 +96,6 @@ public final class ContextUtils implements InitializingBean {
      */
     public static JsonMapper OBJECT_MAPPER;
     /**
-     * Global cache manager instance
-     * <p>
-     * This static member variable provides an application-level cache management access point, making it convenient to operate the cache across different layers.
-     * Ensure that the injection or initialization of this instance is completed during the system initialization phase (typically through a dependency injection framework like Spring configuration).
-     * <p>
-     * Notes:
-     * 1. Since it uses a public static variable, ensure that the CacheManager implementation itself is thread-safe when used in a multi-threaded environment.
-     * 2. Avoid directly modifying this variable in unit tests or uncontrolled environments.
-     * 3. It is recommended to obtain the cache manager instance through dependency injection, and use this static variable only in special scenarios.
-     */
-    public static CacheManager CACHE_MANAGER;
-
-    /**
      * Global application event publisher instance
      * <p>
      * This static member variable provides an application-level event publishing access point, making it convenient to publish events across different layers.
@@ -127,12 +113,10 @@ public final class ContextUtils implements InitializingBean {
      * Initializes the ContextUtils class with necessary dependencies.
      *
      * @param objectMapper The ObjectMapper instance used for JSON serialization and deserialization.
-     * @param cacheManager The CacheManager instance used for cache operations.
      * @param publisher    The ApplicationEventPublisher instance used for event publishing.
      */
-    ContextUtils(JsonMapper objectMapper, CacheManager cacheManager,
-                 ApplicationEventPublisher publisher) {
-        this.dependencies = new Dependencies(objectMapper, cacheManager, publisher);
+    ContextUtils(JsonMapper objectMapper, ApplicationEventPublisher publisher) {
+        this.dependencies = new Dependencies(objectMapper, publisher);
     }
 
     /**
@@ -320,11 +304,9 @@ public final class ContextUtils implements InitializingBean {
     public void afterPropertiesSet() {
         log.info("Initializing utils [ContextUtils]...");
         OBJECT_MAPPER = this.dependencies.objectMapper;
-        CACHE_MANAGER = this.dependencies.cacheManager;
         APPLICATION_EVENT_PUBLISHER = this.dependencies.eventPublisher;
     }
 
-    private record Dependencies(JsonMapper objectMapper, CacheManager cacheManager,
-                                ApplicationEventPublisher eventPublisher) {
+    private record Dependencies(JsonMapper objectMapper, ApplicationEventPublisher eventPublisher) {
     }
 }

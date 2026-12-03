@@ -5,7 +5,6 @@ import com.plate.boot.security.SecurityDetails;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-import org.springframework.cache.CacheManager;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.server.reactive.ServerHttpRequest;
@@ -40,20 +39,17 @@ import static org.mockito.Mockito.when;
 class ContextUtilsTest {
 
     private static JsonMapper savedObjectMapper;
-    private static CacheManager savedCacheManager;
     private static ApplicationEventPublisher savedEventPublisher;
 
     @BeforeAll
     static void captureStatics() {
         savedObjectMapper = ContextUtils.OBJECT_MAPPER;
-        savedCacheManager = ContextUtils.CACHE_MANAGER;
         savedEventPublisher = ContextUtils.APPLICATION_EVENT_PUBLISHER;
     }
 
     @AfterAll
     static void restoreStatics() {
         ContextUtils.OBJECT_MAPPER = savedObjectMapper;
-        ContextUtils.CACHE_MANAGER = savedCacheManager;
         ContextUtils.APPLICATION_EVENT_PUBLISHER = savedEventPublisher;
     }
 
@@ -258,13 +254,11 @@ class ContextUtilsTest {
     @Test
     void afterPropertiesSetInitializesStaticFields() {
         JsonMapper mapper = JsonMapper.builder().build();
-        CacheManager cacheManager = mock(CacheManager.class);
         ApplicationEventPublisher publisher = mock(ApplicationEventPublisher.class);
 
-        new ContextUtils(mapper, cacheManager, publisher).afterPropertiesSet();
+        new ContextUtils(mapper, publisher).afterPropertiesSet();
 
         assertThat(ContextUtils.OBJECT_MAPPER).isSameAs(mapper);
-        assertThat(ContextUtils.CACHE_MANAGER).isSameAs(cacheManager);
         assertThat(ContextUtils.APPLICATION_EVENT_PUBLISHER).isSameAs(publisher);
     }
 
