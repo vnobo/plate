@@ -3,11 +3,16 @@
 > Plate Platform — reactive, multi-tenant administration system (Polyglot Monorepo).
 > This document provides high-signal project context for AI Agents to onboard quickly and avoid pitfalls.
 >
-> - **Backend** (`boot/`): Spring Boot 4.2.0 / WebFlux / R2DBC / Redis — Java 25, Gradle 9.8.x
+> - **Backend** (`boot/`): Spring Boot 4.2.0 / WebFlux / R2DBC / Redis — Java 25, Gradle 9.9.2 (wrapper)
 > - **Frontend** (`ui/ng-plate/`): Angular 22 SSR — TypeScript 6, pnpm 11.22.0, Tabler UI
 >
-> Module-ownership note: the backend/frontend context below is maintained per-module by the agent files
-> `boot/AGENTS.md` (backend) and `ui/ng-plate/AGENTS.md` (frontend). This root file is the consolidated entry point.
+> **Nested AGENTS.md — nearest wins for module-specific detail**: backend and frontend context is maintained
+> per-module in `boot/AGENTS.md` and `ui/ng-plate/AGENTS.md`. Agents must read the nearest AGENTS.md for the files
+> they touch; for **module-specific detail** the closest file takes precedence, while the **shared rules in this root
+> file (§0 coding standards, §11 security, §12 commit/PR) remain authoritative** — the two files are deliberately
+> non-overlapping. `AGENTS.md` is the single cross-agent source of truth —
+> tool-specific `CLAUDE.md` shims (only `ui/ng-plate/.claude/CLAUDE.md` exists) are legacy and must not be treated
+> as authoritative. There is **no** root or backend `CLAUDE.md`.
 
 ---
 
@@ -90,7 +95,7 @@ Authorities: Angular Style Guide (https://angular.dev/style-guide) + Google Type
 ### Backend (run from `boot/`)
 
 ```bash
-./gradlew :platform:bootRun --args='--spring.profiles.active=local'  # Local start (port 8080) — no Docker needed
+./gradlew :platform:bootRun --args='--spring.profiles.active=local'  # Local start (port 8080) — needs local PostgreSQL + Redis (usually Docker)
 ./gradlew :platform:test                                              # Platform tests (requires Docker)
 ./gradlew :platform:test --tests "com.plate.boot.security.SecurityManagerTest"  # Single test class
 ./gradlew :platform:test --tests "*MethodName*"                       # Single test method
@@ -356,7 +361,10 @@ Every business table carries `tenant_code`, but isolation is **not** enforced by
 
 ## 8. Code Conventions
 
-> See [`ui/ng-plate/.claude/CLAUDE.md`](./ui/ng-plate/.claude/CLAUDE.md) "Key Conventions" for the authoritative quick-reference. The backend and frontend rules live there. (There is **no** `CLAUDE.md` at the repo root.)
+> Authoritative per-module guidance lives in [`boot/AGENTS.md`](./boot/AGENTS.md) and [
+> `ui/ng-plate/AGENTS.md`](./ui/ng-plate/AGENTS.md). The legacy [
+> `ui/ng-plate/.claude/CLAUDE.md`](./ui/ng-plate/.claude/CLAUDE.md) is a subset and is not authoritative; prefer
+> `AGENTS.md`. There is **no** `CLAUDE.md` at the repo root.
 
 > ✅ **Verified** (from `ContextUtils.java:50`): the constant is `public final static String RULE_ADMINISTRATORS = "ROLE_SYSTEM_ADMINISTRATORS";` — the **field name** is `RULE_ADMINISTRATORS` (historical typo, kept for compatibility; do not rename), and its **value** is `ROLE_SYSTEM_ADMINISTRATORS`. Reference it as `ContextUtils.RULE_ADMINISTRATORS` in code.
 
@@ -400,7 +408,37 @@ pnpm test user-list.component.spec.ts      # Single test file
 
 ---
 
-## 11. Related Documents
+## 11. Security Considerations
+
+- **Dev credentials are local-only**: the accounts/passwords in §1 and `boot/AGENTS.md` are for the `local` profile.
+  Never commit real secrets, tokens, or production credentials; the repo has no secret store — use environment
+  variables / local config.
+- **Auth transport**: browser session is an HttpOnly `SESSION` cookie (Redis-backed); AJAX clients may instead use the
+  `X-Auth-Token` header/query param (`SessionConfiguration.SESSION_KEY_NAME`). State-changing requests (POST/PUT/DELETE)
+  also require CSRF `X-XSRF-TOKEN`; see §7.
+- **Authorization is enforced in the backend** via `@PreAuthorize` and `SecurityDetails`; do not rely on frontend guards
+  (e.g. `roleChildGuard`) for access control.
+- **Multi-tenancy**: every business query must be scoped by `tenant_code` from `SecurityDetails.getTenantCode()` (see
+  §6). Never issue an unscoped query on a tenant table.
+- **Response DTOs** must omit sensitive fields (password, tokens); use the `*Res` types, not entities, at API
+  boundaries.
+- **SQL injection**: build dynamic queries only through `QueryFragment`/`QueryHelper` (parameterized); never concatenate
+  user input into SQL.
+
+---
+
+## 12. Commit & PR Guidelines
+
+- Write code comments and commit messages in **English**; keep commit subjects concise and scoped (Conventional-Commits
+  style such as `fix(platform):`, `feat(ui):` is welcome but not enforced).
+- Keep one concern per commit. Do not commit generated build output (`dist/`, `build/`) or local config overrides.
+- Backend changes: ensure `./gradlew :platform:test` passes (Docker required) before proposing a merge — CI runs backend
+  build/tests only. Frontend has no CI quality gate (see §10).
+- PRs are for review, not auto-merge: leave merge to the maintainer after review.
+
+---
+
+## 13. Related Documents
 
 | Document | Path | Notes |
 |----------|------|-------|
