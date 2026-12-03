@@ -41,6 +41,7 @@ spring:
       key-prefix: "plate:caches:"
       time-to-live: "10m"
       use-key-prefix: true
+      enable-statistics: true
   session:
     timeout: 8H
     data:
@@ -66,14 +67,6 @@ spring:
   security.oauth2.client.registration:
     github:
       client-id: "${github.client-id:Iv1.14a97a700a228437}"
-plate:
-  security:
-    jwt:
-      # HS256 needs >= 32 bytes; override in production with JWT_SECRET / -Djwt.secret
-      secret: "${jwt.secret:plate-local-dev-secret-change-me-0123456789}"
-      issuer: plate
-      access-token-ttl: 15m
-      refresh-token-ttl: 7d
 
 springdoc:
   api-docs:
