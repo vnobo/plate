@@ -4,7 +4,6 @@ import com.plate.boot.relational.dictionaries.DictionariesService;
 import com.plate.boot.relational.logger.LoggersService;
 import com.plate.boot.relational.menus.MenusService;
 import com.plate.boot.security.SecurityManager;
-import com.plate.boot.security.SecurityQueryCache;
 import com.plate.boot.security.core.UserAuditorAware;
 import com.plate.boot.security.core.group.GroupsService;
 import com.plate.boot.security.core.group.authority.GroupAuthoritiesService;
@@ -28,7 +27,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class SpringCacheMigrationTest {
 
     private static final Map<Class<?>, String> CACHE_NAMES = Map.of(
-            SecurityQueryCache.class, "security-manager",
             GroupsService.class, "groups",
             GroupMembersService.class, "group-members",
             TenantMembersService.class, "tenant-members",
@@ -39,8 +37,6 @@ class SpringCacheMigrationTest {
             UserAuditorAware.class, "user-auditors");
 
     private static final Map<Class<?>, String[]> READS = Map.of(
-            SecurityQueryCache.class, new String[]{"loadByOauth2", "loadByUsername", "loadGroups",
-                    "loadTenants", "getAuthorities", "getGroupAuthorities"},
             GroupsService.class, new String[]{"search", "page"},
             GroupMembersService.class, new String[]{"search", "page"},
             TenantMembersService.class, new String[]{"search", "page"},

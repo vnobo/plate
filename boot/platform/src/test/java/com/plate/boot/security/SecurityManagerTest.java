@@ -66,7 +66,7 @@ class SecurityManagerTest {
         ContextUtils.OBJECT_MAPPER = JsonMapper.builder().build();
 
         usersService = mock(UsersService.class);
-        manager = new SecurityManager(new SecurityQueryCache(), usersService);
+        manager = new SecurityManager(usersService);
 
         entityTemplate = mock(R2dbcEntityTemplate.class);
         databaseClient = mock(DatabaseClient.class);

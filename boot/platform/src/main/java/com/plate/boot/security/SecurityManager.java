@@ -1,11 +1,14 @@
 package com.plate.boot.security;
 
+import com.plate.boot.commons.query.QueryFragment;
 import com.plate.boot.commons.utils.DatabaseUtils;
+import com.plate.boot.security.core.group.authority.GroupAuthority;
 import com.plate.boot.security.core.group.member.GroupMemberRes;
 import com.plate.boot.security.core.tenant.member.TenantMemberRes;
 import com.plate.boot.security.core.user.User;
 import com.plate.boot.security.core.user.UserReq;
 import com.plate.boot.security.core.user.UsersService;
+import com.plate.boot.security.core.user.authority.UserAuthority;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
@@ -32,8 +35,8 @@ import java.util.regex.Pattern;
 
 /**
  * SecurityManager is a service class that provides security-related operations, such as user details management, password updates,
- * and authority handling for reactive applications. It integrates with database operations
- * asynchronously and supports caching mechanisms for improved performance.
+ * and authority handling for reactive applications. All reads query the database directly through
+ * {@link DatabaseUtils}; no Spring Cache proxy is involved on the read path.
  * This class also serves as a ReactiveUserDetailsService and ReactiveUserDetailsPasswordService,
  * implementing methods to fetch user details by username and update user passwords respectively.
  * <p>
@@ -41,14 +44,12 @@ import java.util.regex.Pattern;
  * - Manage user registration and modification through integration with UsersService.
  * - Retrieve user information based on OAuth2 bindings for authentication purposes.
  * - Load user details by username, including associated roles and permissions.
- * - Cache query results to minimize direct database hits for frequently accessed data.
- * - Handle password updates in a secure manner, clearing related caches post-update.
+ * - Handle password updates in a secure manner.
  * - Populate SecurityDetails objects with comprehensive user and authorization data.
  * <p>
  * Dependencies:
  * - UsersService: For CRUD operations on user entities.
  * - R2DBC (reactive database access): To execute SQL queries asynchronously.
- * - Cache: Utilized for storing query results to improve response times on subsequent requests.
  * <p>
  * Note: The class uses reactive types (Mono, Flux) to facilitate non-blocking, asynchronous processing.
  */
@@ -61,11 +62,6 @@ public class SecurityManager implements ReactiveUserDetailsService, ReactiveUser
      * OAuth2 bind type pattern for validation
      */
     private static final Pattern OAUTH2_BIND_TYPE_PATTERN = Pattern.compile("^[a-zA-Z0-9_]+$");
-
-    /**
-     * Cached read queries, kept in a separate bean so cache proxies are applied.
-     */
-    private final SecurityQueryCache queryCache;
 
     /**
      * Represents the service layer for handling user-related operations.
@@ -107,8 +103,8 @@ public class SecurityManager implements ReactiveUserDetailsService, ReactiveUser
     /**
      * Loads a User by OAuth2 binding information.
      * <p>
-     * This method queries the database for a user record based on the provided OAuth2 binding type and the corresponding openid.
-     * It leverages R2DBC for reactive SQL operations and employs caching to optimize subsequent identical requests.
+     * This method queries the database directly for a user record matching the provided OAuth2 binding type
+     * and openid, using reactive R2DBC SQL operations.
      *
      * @param bindType The type of OAuth2 binding used (e.g., 'google', 'facebook').
      * @param openid   The unique identifier provided by the OAuth2 provider for the user.
@@ -119,7 +115,11 @@ public class SecurityManager implements ReactiveUserDetailsService, ReactiveUser
                 || !StringUtils.hasText(openid)) {
             return Mono.error(new IllegalArgumentException("Invalid bindType or openid parameter"));
         }
-        return this.queryCache.loadByOauth2(bindType, openid).flatMapMany(Flux::fromIterable).singleOrEmpty();
+        QueryFragment fragment = QueryFragment.from("se_users").column("*")
+                .where("extend->'oauth2'->:bindType->>'openid'::varchar = :openid");
+        fragment.put("bindType", bindType);
+        fragment.put("openid", openid);
+        return DatabaseUtils.query(fragment.querySql(), fragment, User.class).singleOrEmpty();
     }
 
     /**
@@ -161,7 +161,8 @@ public class SecurityManager implements ReactiveUserDetailsService, ReactiveUser
      * @return A Mono emitting the User object if found, or an empty Mono otherwise.
      */
     public Mono<@NonNull User> loadByUsername(String username) {
-        return this.queryCache.loadByUsername(username).flatMapMany(Flux::fromIterable).singleOrEmpty()
+        return DatabaseUtils.query(Query.query(Criteria.where("username").is(username).ignoreCase(true)),
+                        User.class).share().singleOrEmpty()
                 .switchIfEmpty(Mono.defer(() ->
                         Mono.error(new UsernameNotFoundException("Login user does not exist, username: " + username))));
     }
@@ -229,29 +230,31 @@ public class SecurityManager implements ReactiveUserDetailsService, ReactiveUser
     }
 
     /**
-     * Loads a list of group members associated with a given user code asynchronously.
-     * Utilizes caching to enhance performance on subsequent calls with the same user code.
-     * The data is fetched from the database using a predefined SQL from and then serialized
-     * with user auditor context before being collected and sorted into a list.
+     * Loads a list of group memberships for a given user code, directly from the database.
+     * Rows are serialized with user auditor context and collected into a sorted list.
      *
      * @param userCode The unique code identifying the user whose groups are to be loaded.
-     * @return A Mono emitting a sorted list of {@link GroupMemberRes} representing the user's group memberships,
-     * once the asynchronous operation completes successfully.
+     * @return A Mono emitting a sorted list of {@link GroupMemberRes} representing the user's group memberships.
      */
     private Mono<@NonNull List<GroupMemberRes>> loadGroups(UUID userCode) {
-        return this.queryCache.loadGroups(userCode);
+        QueryFragment fragment = QueryFragment.from("se_group_members a", "join se_groups b on a.group_code=b.code")
+                .column("a.*", "b.name", "b.extend").where("a.user_code = :userCode");
+        fragment.put("userCode", userCode);
+        return DatabaseUtils.query(fragment.querySql(), fragment, GroupMemberRes.class).collectSortedList();
     }
 
     /**
-     * Loads a list of tenant members associated with a given user code.
-     * The data is fetched using a cached from with specific SQL and parameters,
-     * then serialized with user auditor context, and finally collected into a sorted list.
+     * Loads a list of tenant memberships for a given user code, directly from the database.
+     * Rows are serialized with user auditor context and collected into a sorted list.
      *
      * @param userCode The unique code identifying the user whose tenant members are to be loaded.
-     * @return A Mono that, when subscribed to, emits a sorted list of {@link TenantMemberRes} objects representing the tenant members.
+     * @return A Mono emitting a sorted list of {@link TenantMemberRes} objects representing the tenant memberships.
      */
     private Mono<@NonNull List<TenantMemberRes>> loadTenants(UUID userCode) {
-        return this.queryCache.loadTenants(userCode);
+        QueryFragment fragment = QueryFragment.from("se_tenant_members a", "join se_tenants b on a.tenant_code=b.code")
+                .column("a.*", "b.name", "b.extend").where("a.user_code = :userCode");
+        fragment.put("userCode", userCode);
+        return DatabaseUtils.query(fragment.querySql(), fragment, TenantMemberRes.class).collectSortedList();
     }
 
     /**
@@ -274,7 +277,10 @@ public class SecurityManager implements ReactiveUserDetailsService, ReactiveUser
      * @return A Flux emitting GrantedAuthority instances representing the authorities assigned to the user.
      */
     private Flux<@NonNull GrantedAuthority> getAuthorities(UUID userCode) {
-        return this.queryCache.getAuthorities(userCode).flatMapMany(Flux::fromIterable);
+        QueryFragment fragment = QueryFragment.from("se_authorities").column("*").where("user_code = :userCode");
+        fragment.put("userCode", userCode);
+        return DatabaseUtils.query(fragment.querySql(), fragment, UserAuthority.class)
+                .cast(GrantedAuthority.class);
     }
 
     /**
@@ -284,7 +290,14 @@ public class SecurityManager implements ReactiveUserDetailsService, ReactiveUser
      * @return A {@link Flux} emitting {@link GrantedAuthority} instances representing the authorities granted to the group.
      */
     private Flux<@NonNull GrantedAuthority> getGroupAuthorities(@NonNull UUID userCode) {
-        return this.queryCache.getGroupAuthorities(userCode).flatMapMany(Flux::fromIterable);
+        QueryFragment fragment = QueryFragment.from("se_group_authorities ga",
+                        "join se_group_members gm on ga.group_code = gm.group_code",
+                        "join se_users su on gm.user_code = su.code",
+                        "join se_groups sg on gm.group_code = sg.code and sg.tenant_code = su.tenant_code")
+                .column("ga.*").where("gm.user_code = :userCode");
+        fragment.put("userCode", userCode);
+        return DatabaseUtils.query(fragment.querySql(), fragment, GroupAuthority.class)
+                .cast(GrantedAuthority.class);
     }
 
     /**
