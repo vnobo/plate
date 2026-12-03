@@ -62,6 +62,13 @@ class SpringCacheMigrationTest {
             LoggersService.class, new String[]{"operate"},
             DictionariesService.class, new String[]{"add", "modify", "operate", "delete"});
 
+    private static Method publicMethod(Class<?> type, String name) {
+        return java.util.Arrays.stream(type.getMethods())
+                .filter(method -> method.getName().equals(name)
+                        && method.getDeclaringClass() != Object.class)
+                .findFirst().orElse(null);
+    }
+
     @Test
     void everyMigratedServiceDeclaresItsCacheName() {
         CACHE_NAMES.forEach((type, name) -> assertThat(type.getAnnotation(CacheConfig.class))
@@ -98,12 +105,5 @@ class SpringCacheMigrationTest {
     void legacyCacheBaseClassIsGone() {
         assertThatThrownBy(() -> Class.forName("com.plate.boot.commons.base.AbstractCache"))
                 .isInstanceOf(ClassNotFoundException.class);
-    }
-
-    private static Method publicMethod(Class<?> type, String name) {
-        return java.util.Arrays.stream(type.getMethods())
-                .filter(method -> method.getName().equals(name)
-                        && method.getDeclaringClass() != Object.class)
-                .findFirst().orElse(null);
     }
 }
