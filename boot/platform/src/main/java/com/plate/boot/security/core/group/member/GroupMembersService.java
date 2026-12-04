@@ -42,7 +42,7 @@ public class GroupMembersService {
      * @return A Flux of GroupMemberRes objects matching the search criteria
      */
     @Cacheable(key = "T(com.plate.boot.commons.utils.BeanUtils).cacheKey(#request,#pageable) + ':data'",
-            unless = "#result == null || #result.isEmpty()", sync = true)
+            unless = "#result == null || #result.isEmpty()")
     public Flux<GroupMemberRes> search(GroupMemberReq request, Pageable pageable) {
         QueryFragment fragment = request.toParamSql().pageable(pageable);
         return DatabaseUtils.query(fragment.querySql(), fragment, GroupMemberRes.class);

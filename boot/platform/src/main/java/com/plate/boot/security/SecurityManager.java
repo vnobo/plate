@@ -179,7 +179,7 @@ public class SecurityManager implements ReactiveUserDetailsService, ReactiveUser
      */
     @Override
     public @NonNull Mono<@NonNull UserDetails> findByUsername(@NonNull String username) {
-        return this.loadUserDetails(username)
+        return this.loadUserDetails(username).cast(UserDetails.class)
                 .publishOn(Schedulers.boundedElastic())
                 .doOnSuccess(details -> this.loginSuccess(details.getUsername())
                         .subscribe(res -> log.debug("Login successful! Login info modified: {}", res)));
@@ -197,11 +197,11 @@ public class SecurityManager implements ReactiveUserDetailsService, ReactiveUser
      * @param username the login name, matched case-insensitively
      * @return a {@link Mono} emitting the assembled {@link UserDetails}, or an error when not found
      */
-    public @NonNull Mono<@NonNull UserDetails> loadUserDetails(@NonNull String username) {
+    public @NonNull Mono<@NonNull SecurityDetails> loadUserDetails(@NonNull String username) {
         var userMono = this.loadByUsername(username).zipWhen(user -> this.authorities(user.getCode()));
         var userDetailsMono = userMono.flatMap(tuple2 ->
                 buildUserDetails(tuple2.getT1(), new HashSet<>(tuple2.getT2())));
-        return userDetailsMono.cast(UserDetails.class).onErrorResume(UsernameNotFoundException.class, Mono::error)
+        return userDetailsMono.cast(SecurityDetails.class).onErrorResume(UsernameNotFoundException.class, Mono::error)
                 .onErrorResume(throwable -> Mono.defer(() ->
                         Mono.error(new BadCredentialsException(throwable.getMessage(), throwable))))
                 .publishOn(Schedulers.boundedElastic())

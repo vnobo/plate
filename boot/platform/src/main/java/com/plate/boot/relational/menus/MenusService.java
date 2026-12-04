@@ -50,7 +50,7 @@ public class MenusService {
      * @return A Flux of Menu entities matching the search criteria.
      */
     @Cacheable(key = "T(com.plate.boot.commons.utils.BeanUtils).cacheKey(#request,#pageable) + ':data'",
-            unless = "#result == null || #result.isEmpty()", sync = true)
+            unless = "#result == null || #result.isEmpty()")
     public Flux<Menu> search(MenuReq request, Pageable pageable) {
         Query query = Query.query(request.toCriteria()).with(pageable).sort(Sort.by("sortNo"));
         return DatabaseUtils.query(query, Menu.class);

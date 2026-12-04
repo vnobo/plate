@@ -39,7 +39,7 @@ public class LoggersService {
      * @return A Flux of Logger objects matching the search criteria, respecting the specified pagination.
      */
     @Cacheable(key = "T(com.plate.boot.commons.utils.BeanUtils).cacheKey(#request,#pageable) + ':data'",
-            unless = "#result == null || #result.isEmpty()", sync = true)
+            unless = "#result == null || #result.isEmpty()")
     public Flux<LoggerRes> search(LoggerReq request, Pageable pageable) {
         QueryFragment queryFragment = request.query().pageable(pageable);
         return DatabaseUtils.query(queryFragment.querySql(), queryFragment, LoggerRes.class);

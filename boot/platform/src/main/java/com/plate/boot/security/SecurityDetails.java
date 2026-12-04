@@ -9,6 +9,7 @@ import com.plate.boot.security.core.user.User;
 import lombok.Getter;
 import lombok.NonNull;
 import lombok.Setter;
+import org.jspecify.annotations.Nullable;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -38,7 +39,7 @@ public final class SecurityDetails extends DefaultOAuth2User implements UserDeta
      * Represents the username of the security principal.
      * This field stores the unique identifier for a user within the system, typically used for authentication and authorization purposes.
      */
-    @JsonIgnore
+    @Nullable
     private String username;
     /**
      * The password field securely stores the authentication credential for a user.

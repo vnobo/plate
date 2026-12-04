@@ -42,7 +42,7 @@ public class GroupAuthoritiesService {
      * @return A Flux of GroupAuthority objects matching the search criteria
      */
     @Cacheable(key = "T(com.plate.boot.commons.utils.BeanUtils).cacheKey(#request,#pageable) + ':data'",
-            unless = "#result == null || #result.isEmpty()", sync = true)
+            unless = "#result == null || #result.isEmpty()")
     public Flux<GroupAuthority> search(GroupAuthorityReq request, Pageable pageable) {
         Query query = Query.query(request.toCriteria()).with(pageable);
         return DatabaseUtils.query(query, GroupAuthority.class);

@@ -4,6 +4,7 @@ import com.plate.boot.commons.utils.ContextUtils;
 import com.plate.boot.security.SecurityDetails;
 import com.plate.boot.security.core.user.User;
 import com.plate.boot.security.core.user.UsersRepository;
+import lombok.NonNull;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.cache.annotation.CacheConfig;
 import org.springframework.cache.annotation.Cacheable;
@@ -54,10 +55,9 @@ public class UserAuditorAware implements ReactiveAuditorAware<UserAuditor> {
      * or an empty Mono if the auditor cannot be determined.
      */
     @Override
-    public Mono<UserAuditor> getCurrentAuditor() {
+    public @NonNull Mono<UserAuditor> getCurrentAuditor() {
         return ContextUtils.securityDetails().map(UserAuditor::withDetails);
     }
-
 
     /**
      * Loads a user by their unique code using a cached from.
@@ -70,13 +70,11 @@ public class UserAuditorAware implements ReactiveAuditorAware<UserAuditor> {
      * @param code The unique code used to identify the user.
      * @return A {@link Mono} that emits a single {@link User} object if found, or an empty {@link Mono} if no user matches the code.
      */
-    @Cacheable(key = "#code", condition = "#code != null", unless = "#result == null", sync = true)
+    @Cacheable(key = "#code", condition = "#code != null", unless = "#result == null")
     public Mono<UserAuditor> loadByCode(UUID code) {
         if (code == null) {
             return Mono.empty();
         }
         return this.usersRepository.findByCode(code).map(UserAuditor::withUser);
     }
-
-
 }

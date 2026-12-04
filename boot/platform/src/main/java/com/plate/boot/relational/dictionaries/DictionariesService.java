@@ -51,7 +51,7 @@ public class DictionariesService {
      * @return A Flux of matching dictionaries
      */
     @Cacheable(key = "T(com.plate.boot.commons.utils.BeanUtils).cacheKey(#request,#pageable) + ':data'",
-            unless = "#result == null || #result.isEmpty()", sync = true)
+            unless = "#result == null || #result.isEmpty()")
     public Flux<Dictionary> search(DictionaryReq request, Pageable pageable) {
         Query query = Query.query(request.toCriteria()).with(pageable).sort(Sort.by("sortNo").ascending());
         return DatabaseUtils.query(query, Dictionary.class);
@@ -82,7 +82,7 @@ public class DictionariesService {
      * @return A Flux of dictionaries ordered by sortNo
      */
     @Cacheable(key = "'dict:type:' + #tenantCode + ':' + #dictType",
-            unless = "#result == null || #result.isEmpty()", sync = true)
+            unless = "#result == null || #result.isEmpty()")
     public Flux<Dictionary> findByType(java.util.UUID tenantCode, String dictType) {
         return this.dictionariesRepository.findByTenantCodeAndDictTypeOrderBySortNoAsc(tenantCode, dictType);
     }
@@ -96,7 +96,7 @@ public class DictionariesService {
      * @return A Flux of enabled dictionaries ordered by sortNo
      */
     @Cacheable(key = "'dict:type:enabled:' + #tenantCode + ':' + #dictType",
-            unless = "#result == null || #result.isEmpty()", sync = true)
+            unless = "#result == null || #result.isEmpty()")
     public Flux<Dictionary> findEnabledByType(java.util.UUID tenantCode, String dictType) {
         return this.dictionariesRepository.findByTenantCodeAndDictTypeAndEnabledOrderBySortNoAsc(
                 tenantCode, dictType, true);
@@ -110,7 +110,7 @@ public class DictionariesService {
      * @return A Flux of child dictionaries
      */
     @Cacheable(key = "'dict:children:' + #pcode",
-            unless = "#result == null || #result.isEmpty()", sync = true)
+            unless = "#result == null || #result.isEmpty()")
     public Flux<Dictionary> findChildren(java.util.UUID pcode) {
         return this.dictionariesRepository.findByPcodeOrderBySortNoAsc(pcode);
     }
