@@ -1,5 +1,7 @@
 package com.plate.boot.commons;
 
+import com.plate.boot.commons.exception.RestServerException;
+import lombok.extern.log4j.Log4j2;
 import org.springframework.context.support.DefaultMessageSourceResolvable;
 import org.springframework.dao.DataAccessException;
 import org.springframework.http.*;
@@ -30,6 +32,7 @@ import java.util.Optional;
  * Each handler returns a {@link ResponseEntity} whose body is a {@link ProblemDetail} carrying the
  * request URI, an error title, and the underlying message.
  */
+@Log4j2
 @ControllerAdvice
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
@@ -39,11 +42,11 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
      * @param ex       the {@link DataAccessException} that was thrown
      * @param exchange the current server web exchange, used to extract the request URI
      * @return a {@link Mono} with a {@link ResponseEntity} whose body is a {@link ProblemDetail}
-     * describing the error (status {@link HttpStatus#INSUFFICIENT_STORAGE})
+     * describing the error (status {@link HttpStatus#INTERNAL_SERVER_ERROR})
      */
     @ExceptionHandler(DataAccessException.class)
     public Mono<ResponseEntity<Object>> handleDataAccessException(DataAccessException ex, ServerWebExchange exchange) {
-        logger.error(ex.getLocalizedMessage(), ex);
+        log.error(ex.getLocalizedMessage(), ex);
         String detail = Optional.ofNullable(ex.getCause())
                 .map(Throwable::getLocalizedMessage)
                 .orElseGet(ex::getLocalizedMessage);
@@ -51,22 +54,41 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                 .forStatusAndDetail(HttpStatus.INTERNAL_SERVER_ERROR, detail);
         problemDetail.setTitle("Bad Sql Grammar Data Access Exception");
         problemDetail.setType(exchange.getRequest().getURI());
-        return handleExceptionInternal(ex, problemDetail, exchange.getRequest().getHeaders(),
+        return handleExceptionInternal(ex, problemDetail, HttpHeaders.EMPTY,
                 HttpStatus.INTERNAL_SERVER_ERROR, exchange);
     }
 
     @ExceptionHandler(AuthenticationException.class)
     public Mono<ResponseEntity<Object>> handleAuthenticationException(AuthenticationException ex,
                                                                      ServerWebExchange exchange) {
-        if (logger.isDebugEnabled()) {
-            logger.error(ex.getMessage(), ex);
-        }
+        log.debug("Authentication failed: {}", ex.getMessage());
         ProblemDetail problemDetail = ProblemDetail
                 .forStatusAndDetail(HttpStatus.UNAUTHORIZED, ex.getMessage());
         problemDetail.setTitle("Authentication Failed");
         problemDetail.setType(exchange.getRequest().getURI());
-        return handleExceptionInternal(ex, problemDetail, exchange.getRequest().getHeaders(),
+        return handleExceptionInternal(ex, problemDetail, HttpHeaders.EMPTY,
                 HttpStatus.UNAUTHORIZED, exchange);
+    }
+
+    /**
+     * Handles {@link RestServerException}: renders the status and problem detail carried by the
+     * exception instead of letting the generic runtime handler turn every domain failure into 500.
+     *
+     * @param ex       the domain exception
+     * @param exchange the current server web exchange, used to extract the request URI
+     * @return a {@link Mono} with a {@link ResponseEntity} whose body is the exception's {@link ProblemDetail}
+     */
+    @ExceptionHandler(RestServerException.class)
+    public Mono<ResponseEntity<Object>> handleRestServerException(RestServerException ex, ServerWebExchange exchange) {
+        HttpStatusCode status = ex.getStatusCode();
+        if (status.is5xxServerError()) {
+            log.error("Request failed with status {}: {}", status.value(), ex.getMessage(), ex);
+        } else {
+            log.debug("Request failed with status {}: {}", status.value(), ex.getMessage());
+        }
+        ProblemDetail problemDetail = ex.getBody();
+        problemDetail.setType(exchange.getRequest().getURI());
+        return handleExceptionInternal(ex, problemDetail, HttpHeaders.EMPTY, status, exchange);
     }
 
     /**
@@ -75,16 +97,16 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
      * @param ex       the {@link RuntimeException} that was thrown
      * @param exchange the current server web exchange, used to extract the request URI
      * @return a {@link Mono} with a {@link ResponseEntity} whose body is a {@link ProblemDetail}
-     * describing the error (status {@link HttpStatus#INSUFFICIENT_STORAGE})
+     * describing the error (status {@link HttpStatus#INTERNAL_SERVER_ERROR})
      */
     @ExceptionHandler(RuntimeException.class)
     public Mono<ResponseEntity<Object>> handleRuntimeException(RuntimeException ex, ServerWebExchange exchange) {
-        logger.error(ex.getMessage(), ex);
+        log.error(ex.getMessage(), ex);
         ProblemDetail problemDetail = ProblemDetail
                 .forStatusAndDetail(HttpStatus.INTERNAL_SERVER_ERROR, ex.getLocalizedMessage());
         problemDetail.setTitle("Runtime Server Error Exception");
         problemDetail.setType(exchange.getRequest().getURI());
-        return handleExceptionInternal(ex, problemDetail, exchange.getRequest().getHeaders(),
+        return handleExceptionInternal(ex, problemDetail, HttpHeaders.EMPTY,
                 HttpStatus.INTERNAL_SERVER_ERROR, exchange);
     }
 
@@ -104,9 +126,10 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                                                                           HttpStatusCode status,
                                                                           ServerWebExchange exchange) {
         for (var err : ex.getAllErrors()) {
-            logger.error("Bind Request Error! Field: " + err.getObjectName() + ",Error: " + err.getDefaultMessage());
+            log.error("Bind request error! Field: %s, error: %s"
+                    .formatted(err.getObjectName(), err.getDefaultMessage()));
         }
-        logger.error(ex.getMessage(), ex);
+        log.error(ex.getMessage(), ex);
         var errMsg = ex.getAllErrors().stream()
                 .map(DefaultMessageSourceResolvable::getDefaultMessage).toList();
         ProblemDetail problemDetail = ProblemDetail
@@ -133,7 +156,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             ServerWebExchange exchange) {
 
         Throwable cause = ex.getCause();
-        logger.error(cause != null ? cause.getMessage() : ex.getMessage(), ex);
+        log.error(cause != null ? cause.getMessage() : ex.getMessage(), ex);
         String detail = Optional.ofNullable(ex.getCause())
                 .map(Throwable::getLocalizedMessage)
                 .orElseGet(ex::getLocalizedMessage);

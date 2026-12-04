@@ -1,102 +1,72 @@
 package com.plate.boot.commons.exception;
 
 import lombok.EqualsAndHashCode;
-import lombok.Getter;
 import org.jspecify.annotations.Nullable;
-import org.springframework.core.MethodParameter;
-import org.springframework.web.server.ServerErrorException;
-
-import java.io.Serializable;
-import java.lang.reflect.Method;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
+import org.springframework.web.server.ResponseStatusException;
 
 /**
- * Represents a custom exception class for handling REST server errors, which includes an error message, a status code,
- * and a problem detail. This exception extends {@link ServerErrorException} (a {@link RuntimeException} subtype) and
- * implements {@link Serializable} to support serialization when transmitted across networks or persisted.
+ * Represents a REST request failure with an explicit HTTP status, a reason and a cause.
  * <p>
- * It provides factory methods to conveniently create instances with predefined or custom error messages,
- * facilitating standardization of error responses in a RESTful API context.
+ * Extends {@link ResponseStatusException} so the status travels with the exception. The
+ * global exception handler turns it into an RFC 7807 {@code ProblemDetail}, and callers that
+ * do not choose a status keep the historical {@code 500 Internal Server Error} default.
  *
- * <h3>Features:</h3>
- * <ul>
- *     <li>Custom error message carried as the problem detail title.</li>
- *     <li>Holds a problem detail (title/message) for detailed error information.</li>
- *     <li>Convenience static factory methods for instantiation.</li>
- * </ul>
+ * @author Alex bob(<a href="https://github.com/vnobo">AlexBob</a>)
  */
-@Getter
 @EqualsAndHashCode(callSuper = true)
-public class RestServerException extends ServerErrorException {
+public class RestServerException extends ResponseStatusException {
 
     /**
-     * Constructs a new RestServerException with the specified detail message and cause.
+     * Creates an exception that defaults to {@code 500 Internal Server Error}.
      *
-     * @param reason the detail message (which is saved for later retrieval by the {@link Throwable#getMessage()} method).
-     * @param cause  the cause (which is saved for later retrieval by the {@link Throwable#getCause()} method).
+     * @param reason the detail message
+     * @param cause  the cause
      */
-    public RestServerException(String reason, Throwable cause) {
-        super(reason, cause);
+    public RestServerException(String reason, @Nullable Throwable cause) {
+        this(HttpStatus.INTERNAL_SERVER_ERROR, reason, cause);
     }
 
     /**
-     * Constructs a new RestServerException with the specified detail message, handler method, and cause.
+     * Creates an exception with an explicit status.
      *
-     * @param reason        the detail message (which is saved for later retrieval by the {@link Throwable#getMessage()} method).
-     * @param handlerMethod the method that caused the exception.
-     * @param cause         the cause (which is saved for later retrieval by the {@link Throwable#getCause()} method).
+     * @param status the HTTP status to return
+     * @param reason the detail message
+     * @param cause  the cause
      */
-    public RestServerException(String reason, Method handlerMethod, Throwable cause) {
-        super(reason, handlerMethod, cause);
+    public RestServerException(HttpStatusCode status, String reason, @Nullable Throwable cause) {
+        super(status, reason, cause);
     }
 
     /**
-     * Constructs a new RestServerException with the specified detail message, method parameter, and cause.
+     * Creates an exception that defaults to {@code 500 Internal Server Error}.
      *
-     * @param reason    the detail message (which is saved for later retrieval by the {@link Throwable#getMessage()} method).
-     * @param parameter the method parameter that caused the exception.
-     * @param cause     the cause (which is saved for later retrieval by the {@link Throwable#getCause()} method).
+     * @param reason the detail message
+     * @param cause  the cause
+     * @return a new instance of RestServerException
      */
-    public RestServerException(String reason, MethodParameter parameter, Throwable cause) {
-        super(reason, parameter, cause);
+    public static RestServerException withMsg(String reason, @Nullable Throwable cause) {
+        return withStatus(HttpStatus.INTERNAL_SERVER_ERROR, reason, cause);
     }
 
     /**
-     * Creates a new RestServerException with the specified detail message and cause.
+     * Creates an exception with an explicit status, mirroring the reason and cause into the
+     * problem detail and adopting the cause stack trace for the log output.
      *
-     * @param reason the detail message.
-     * @param cause  the cause.
-     * @return a new instance of RestServerException.
+     * @param status the HTTP status to return
+     * @param reason the detail message
+     * @param cause  the cause
+     * @return a new instance of RestServerException
      */
-    public static RestServerException withMsg(String reason, Throwable cause) {
-        var ex = new RestServerException(reason, cause);
+    public static RestServerException withStatus(HttpStatusCode status, String reason, @Nullable Throwable cause) {
+        var ex = new RestServerException(status, reason, cause);
         ex.setTitle(reason);
-        ex.setDetail(cause.getMessage());
-        ex.setStackTrace(cause.getStackTrace());
+        if (cause != null) {
+            ex.setDetail(cause.getMessage());
+            ex.setStackTrace(cause.getStackTrace());
+        }
         return ex;
-    }
-
-    /**
-     * Creates a new RestServerException with the specified detail message, handler method, and cause.
-     *
-     * @param reason        the detail message.
-     * @param handlerMethod the method that caused the exception.
-     * @param cause         the cause (which is saved for later retrieval by the {@link Throwable#getCause()} method).
-     * @return a new instance of RestServerException.
-     */
-    public static RestServerException withMsg(String reason, Method handlerMethod, @Nullable Throwable cause) {
-        return new RestServerException(reason, handlerMethod, cause);
-    }
-
-    /**
-     * Creates a new RestServerException with the specified detail message, method parameter, and cause.
-     *
-     * @param reason    the detail message.
-     * @param parameter the method parameter that caused the exception.
-     * @param cause     the cause (which is saved for later retrieval by the {@link Throwable#getCause()} method).
-     * @return a new instance of RestServerException.
-     */
-    public static RestServerException withMsg(String reason, MethodParameter parameter, Throwable cause) {
-        return new RestServerException(reason, parameter, cause);
     }
 
 }

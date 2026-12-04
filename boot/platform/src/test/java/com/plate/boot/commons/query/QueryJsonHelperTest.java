@@ -97,6 +97,30 @@ class QueryJsonHelperTest {
     }
 
     @Test
+    void queryJsonThrowsForInvalidColumnName() {
+        Map<String, Object> params = Map.of("ext end.xEq", "value");
+
+        assertThatThrownBy(() -> QueryJsonHelper.queryJson(params, null))
+                .isInstanceOf(QueryException.class);
+    }
+
+    @Test
+    void queryJsonThrowsForBetweenWithoutTwoBounds() {
+        Map<String, Object> params = Map.of("extend.ageBetween", "10");
+
+        assertThatThrownBy(() -> QueryJsonHelper.queryJson(params, null))
+                .isInstanceOf(QueryException.class);
+    }
+
+    @Test
+    void queryJsonThrowsForBetweenWithMoreThanTwoBounds() {
+        Map<String, Object> params = Map.of("extend.ageBetween", "10,20,30");
+
+        assertThatThrownBy(() -> QueryJsonHelper.queryJson(params, null))
+                .isInstanceOf(QueryException.class);
+    }
+
+    @Test
     void queryJsonWithPrefixQualifiesColumn() {
         Map<String, Object> params = Map.of("extend.ageGt", 18);
         QueryFragment.Condition condition = QueryJsonHelper.queryJson(params, "e");
