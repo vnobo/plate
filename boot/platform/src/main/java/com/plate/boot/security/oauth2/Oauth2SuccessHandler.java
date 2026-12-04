@@ -18,8 +18,8 @@ import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
-import static com.plate.boot.config.SessionConfiguration.XML_HTTP_REQUEST;
-import static com.plate.boot.config.SessionConfiguration.X_REQUESTED_WITH;
+import static com.plate.boot.commons.base.HttpHeadersConstants.XML_HTTP_REQUEST;
+import static com.plate.boot.commons.base.HttpHeadersConstants.X_REQUESTED_WITH;
 
 /**
  * Oauth2SuccessHandler is a component that extends the functionality of RedirectServerAuthenticationSuccessHandler,

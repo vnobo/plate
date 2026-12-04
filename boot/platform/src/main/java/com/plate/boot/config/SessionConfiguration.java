@@ -45,13 +45,13 @@ public class SessionConfiguration {
      * The name of the header used to identify AJAX requests.
      * This header is typically set to "XMLHttpRequest" for AJAX requests.
      */
-    public static final String X_REQUESTED_WITH = "X-Requested-With";
+    public static final String X_REQUESTED_WITH = com.plate.boot.commons.base.HttpHeadersConstants.X_REQUESTED_WITH;
 
     /**
      * The value of the X-Requested-With header for AJAX requests.
      * This value is used to identify requests made via XMLHttpRequest.
      */
-    public static final String XML_HTTP_REQUEST = "XMLHttpRequest";
+    public static final String XML_HTTP_REQUEST = com.plate.boot.commons.base.HttpHeadersConstants.XML_HTTP_REQUEST;
 
     /**
      * Provides the session ID resolver used by Spring Session, with {@code X-Auth-Token}
