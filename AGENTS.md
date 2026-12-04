@@ -272,28 +272,38 @@ HTTP Request (Netty, port 8080, HTTP/2)
 
 ## 5. Module Dependency Rules
 
+Application modules are declared with `@ApplicationModule` in each package's `package-info.java` and
+**enforced by `ModulithArchitectureTests.verifyModuleStructure()`** (`ApplicationModules.verify()`),
+which runs with the normal backend test suite. Do not weaken these declarations.
+
 ```
-Config Agent ──┐
-               ▼
-Commons Agent ──┘  (base/query/utils/converters/exception)
-       │
-  ┌────┴────┐
-  ▼         ▼
-Security   Relational   (mutually independent, no cross-dependency)
-  │         │
-  └────┬────┘
-       ▼
-   Frontend Agent (Angular UI)
+commons  (OPEN shared kernel: base/query/utils/converters/exception)
+   ▲              ▲
+   │              │
+config         relational ──NamedInterface "menus"──▶ security
+   ▲                  ▲                                  │
+   └──────────────────┴──────────────────────────────────┘
 ```
+
+| Module | `allowedDependencies` | Meaning |
+|--------|----------------------|---------|
+| `commons` | OPEN (none) | Shared kernel. Must never depend on business modules; expose shared contracts (`AuthenticatedUser`, `AuditorProvider`, `UserAuditor`) here instead of importing security types. |
+| `config` | `{}` | Pure infrastructure. No business Controller/Service calls. `SecurityConfiguration` belongs to the **security** module, not here. |
+| `relational` | `commons`, `config` | Business data (dictionaries/menus/logger). |
+| `security` | `commons`, `relational::menus` | Identity/access. Consumes menu events only through the `menus` named interface — no direct dependency on relational internals. |
 
 | Rule | Status |
 |------|--------|
-| `commons/` → `security/` or `relational/` | ❌ **Forbidden** |
-| `config/` → business Controller/Service method calls | ❌ **Forbidden** |
-| `security/` ↔ `relational/` | ❌ **Forbidden cross-dependency** |
-| `security/` → `commons/` | ✅ Allowed |
-| `relational/` → `commons/` | ✅ Allowed |
+| `commons/` → `security/` or `relational/` | ❌ **Forbidden** (verified) |
+| `config/` → business Controller/Service method calls | ❌ **Forbidden** (empty allowedDependencies) |
+| `security/` ↔ `relational/` direct cross-dependency | ❌ **Forbidden**; cross-module events must go through a `@NamedInterface` |
+| `security/` → `commons/`, `relational/` → `commons/` | ✅ Allowed |
 | Any module → `ContextUtils` | ✅ Allowed |
+
+Architecture docs (`components.puml`, `module-*.puml`) are generated into `build/spring-modulith-docs/`
+by `ModulithDocumentationTests` (run on demand, not in CI). Event listeners stay on `@EventListener`
+because no persistent event publication registry is enabled; `@ApplicationModuleListener` requires
+`spring-modulith-events-*` and is intentionally out of scope.
 
 ---
 
