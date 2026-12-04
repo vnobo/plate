@@ -1,10 +1,14 @@
-package com.plate.boot.relational;
+package com.plate.boot.commons.base;
 
 import com.plate.boot.commons.exception.RestServerException;
 import org.jspecify.annotations.Nullable;
+import org.springframework.http.HttpStatus;
 
 /**
  * HTTP method type enumeration that defines common HTTP method types.
+ * <p>
+ * Shared kernel type: used by the audit logger and its R2DBC converters, so it lives in
+ * {@code commons} instead of a business module.
  *
  * @author Alex bob(<a href="https://github.com/vnobo">AlexBob</a>)
  */
@@ -32,7 +36,8 @@ public enum MethodType {
     public static MethodType value(String statusCode) {
         MethodType status = resolve(statusCode);
         if (status == null) {
-            throw RestServerException.withMsg("This type is code [" + statusCode + "] error!",
+            throw RestServerException.withStatus(HttpStatus.BAD_REQUEST,
+                    "This type is code [" + statusCode + "] error!",
                     new IllegalArgumentException("Code resolve error,is null value!"));
         }
         return status;

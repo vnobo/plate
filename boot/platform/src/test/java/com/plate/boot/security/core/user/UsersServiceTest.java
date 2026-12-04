@@ -15,6 +15,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import reactor.core.publisher.Flux;
@@ -252,7 +253,8 @@ class UsersServiceTest {
         StepVerifier.create(service.save(user))
                 .expectErrorSatisfies(err -> {
                     assertThat(err).isInstanceOf(RestServerException.class);
-                    assertThat(((RestServerException) err).getReason()).isEqualTo("Id must not be null!");
+                    assertThat(((RestServerException) err).getReason()).isEqualTo("User not found");
+                    assertThat(((RestServerException) err).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
                     assertThat(err.getCause()).isInstanceOf(IllegalArgumentException.class);
                 })
                 .verify();

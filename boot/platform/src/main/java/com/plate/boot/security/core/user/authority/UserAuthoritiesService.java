@@ -11,7 +11,9 @@ import org.springframework.cache.annotation.Cacheable;
 import org.springframework.context.event.EventListener;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.relational.core.query.Query;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
@@ -87,7 +89,7 @@ public class UserAuthoritiesService {
             return this.authoritiesRepository.save(userAuthority);
         } else {
             if (userAuthority.getId() == null) {
-                return Mono.error(RestServerException.withMsg("Id must not be null!",
+                return Mono.error(RestServerException.withStatus(HttpStatus.BAD_REQUEST, "Id must not be null!",
                         new IllegalArgumentException("User authority ID must not be null for existing entities")));
             }
             return this.authoritiesRepository.findById(userAuthority.getId())
@@ -126,8 +128,14 @@ public class UserAuthoritiesService {
     @EventListener(value = MenuEvent.class, condition = "#event.kind.name() == 'DELETE'")
     @CacheEvict(cacheNames = "user-authorities", allEntries = true)
     public void onMenuDeletedEvent(MenuEvent event) {
-        this.authoritiesRepository.deleteByAuthorityIn(Set.of(event.getEntity().getAuthority()))
+        var authority = event.getEntity().getAuthority();
+        if (!StringUtils.hasText(authority)) {
+            return;
+        }
+        this.authoritiesRepository.deleteByAuthorityIn(Set.of(authority))
                 .subscribe(res -> log.debug("Deleted user authorities by authority [{}], " +
-                        "result count [{}].", event.getEntity().getCode(), res));
+                                "result count [{}].", event.getEntity().getCode(), res),
+                        throwable -> log.error("Failed to delete user authorities by authority [{}]",
+                                event.getEntity().getCode(), throwable));
     }
 }

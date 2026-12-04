@@ -24,6 +24,7 @@ import org.springframework.util.unit.DataSize;
 import org.springframework.web.reactive.function.server.HandlerStrategies;
 import org.springframework.web.reactive.function.server.ServerRequest;
 import org.springframework.web.server.ServerWebExchange;
+import org.springframework.web.server.UnsupportedMediaTypeStatusException;
 import org.springframework.web.server.WebFilter;
 import org.springframework.web.server.WebFilterChain;
 import reactor.core.publisher.Flux;
@@ -228,7 +229,12 @@ public class LoggerFilter implements WebFilter {
      * @throws JsonException if an IOException occurs during JSON parsing.
      */
     private JsonNode readRequestBody(ServerWebExchange exchange) {
-        DataBuffer dataBodyBuff = exchange.getRequiredAttribute(CACHED_REQUEST_BODY_ATTR);
+        DataBuffer dataBodyBuff = exchange.getAttribute(CACHED_REQUEST_BODY_ATTR);
+        if (!(dataBodyBuff instanceof DataBuffer)) {
+            // Body-less requests (e.g. DELETE with a path variable) are never cached; keep the
+            // audit entry instead of failing on a missing attribute.
+            return ContextUtils.OBJECT_MAPPER.createObjectNode();
+        }
         try {
             return ContextUtils.OBJECT_MAPPER.readTree(dataBodyBuff.asInputStream());
         } catch (JacksonException e) {
@@ -272,7 +278,9 @@ public class LoggerFilter implements WebFilter {
                 continueFilterChain(exchange, chain).then(Mono.empty())));
         return filterMono.flatMap((_) -> cacheFilterChain(exchange, chain)
                 .then(Mono.defer(ContextUtils::securityDetails))
-                .doOnNext(userDetails -> logRequest(exchange, userDetails)).then());
+                .doOnNext(userDetails -> logRequest(exchange, userDetails))
+                .doFinally(_ -> releaseResources(exchange))
+                .then());
     }
 
     /**
@@ -305,10 +313,16 @@ public class LoggerFilter implements WebFilter {
         log.debug("{}Logger filter chain [cacheRequestBody] next.", exchange.getLogPrefix());
         return cacheRequestBody(exchange, serverHttpRequest -> {
             ServerHttpResponse cachedResponse = responseDecorate(exchange);
+            if (serverHttpRequest.getHeaders().getContentType() == null) {
+                // Body-less requests (DELETE / POST with no payload) have no media type; parsing them
+                // would fail with 415 before the request ever reaches its controller.
+                return Mono.empty();
+            }
             ServerRequest serverRequest = ServerRequest.create(
                     exchange.mutate().request(serverHttpRequest).response(cachedResponse).build(),
                     this.strategies.messageReaders());
-            return serverRequest.bodyToMono(Object.class);
+            return serverRequest.bodyToMono(Object.class)
+                    .onErrorResume(UnsupportedMediaTypeStatusException.class, _ -> Mono.empty());
         }).then(Mono.defer(() -> processFilter(exchange, chain)));
     }
 
@@ -332,8 +346,7 @@ public class LoggerFilter implements WebFilter {
         exchange.getAttributes().remove(CACHED_SERVER_HTTP_REQUEST_DECORATOR_ATTR);
         exchange.getAttributes().remove(CACHED_SERVER_HTTP_RESPONSE_DECORATOR_ATTR);
 
-        return chain.filter(exchange.mutate().request(cachedRequest).response(cachedResponse).build())
-                .doFinally(_ -> releaseResources(exchange));
+        return chain.filter(exchange.mutate().request(cachedRequest).response(cachedResponse).build());
     }
 
 
@@ -392,14 +405,19 @@ public class LoggerFilter implements WebFilter {
      * @param exchange The ServerWebExchange context from which the cached bodies' resources will be released.
      */
     private void releaseResources(ServerWebExchange exchange) {
-        Object backupCachedReqBody = exchange.getAttributes().get("cachedOriginalRequestBodyBackup");
-        Object backupCachedResBody = exchange.getAttributes().get("cachedOriginalResponseBodyBackup");
+        Object cachedReqBody = exchange.getAttributes().remove(CACHED_REQUEST_BODY_ATTR);
+        Object backupReqBody = exchange.getAttributes().remove("cachedOriginalRequestBodyBackup");
+        Object cachedResBody = exchange.getAttributes().remove(CACHED_RESPONSE_BODY_ATTR);
+        Object backupResBody = exchange.getAttributes().remove("cachedOriginalResponseBodyBackup");
 
-        releaseDataBuffer(backupCachedReqBody);
-        releaseDataBuffer(backupCachedResBody);
-
-        exchange.getAttributes().remove("cachedOriginalRequestBodyBackup");
-        exchange.getAttributes().remove("cachedOriginalResponseBodyBackup");
+        releaseDataBuffer(cachedReqBody);
+        if (backupReqBody != cachedReqBody) {
+            releaseDataBuffer(backupReqBody);
+        }
+        releaseDataBuffer(cachedResBody);
+        if (backupResBody != cachedResBody) {
+            releaseDataBuffer(backupResBody);
+        }
     }
 
     /**

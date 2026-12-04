@@ -180,9 +180,9 @@ public class SecurityManager implements ReactiveUserDetailsService, ReactiveUser
     @Override
     public @NonNull Mono<@NonNull UserDetails> findByUsername(@NonNull String username) {
         return this.loadUserDetails(username).cast(UserDetails.class)
-                .publishOn(Schedulers.boundedElastic())
-                .doOnSuccess(details -> this.loginSuccess(details.getUsername())
-                        .subscribe(res -> log.debug("Login successful! Login info modified: {}", res)));
+                .flatMap(details -> this.loginSuccess(details.getUsername())
+                        .doOnSuccess(res -> log.debug("Login successful! Login info modified: {}", res))
+                        .thenReturn(details));
     }
 
     /**

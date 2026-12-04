@@ -14,6 +14,7 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.relational.core.query.Query;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import reactor.core.publisher.Flux;
@@ -130,9 +131,9 @@ public class DictionariesService {
         var existsMono = this.dictionariesRepository.findByTenantCodeAndDictTypeAndDictKey(
             request.getTenantCode(), request.getDictType(), request.getDictKey());
         
-        existsMono = existsMono.flatMap(_ -> Mono.error(RestServerException.withMsg(
+        existsMono = existsMono.flatMap(_ -> Mono.error(RestServerException.withStatus(HttpStatus.CONFLICT,
             "Dictionary [" + request.getDictType() + ":" + request.getDictKey() + "] already exists",
-            new IllegalArgumentException("Duplicate dictionary entry with type: " + request.getDictType() 
+            new IllegalArgumentException("Duplicate dictionary entry with type: " + request.getDictType()
                 + ", key: " + request.getDictKey()))));
         
         return existsMono.switchIfEmpty(Mono.defer(() -> this.operate(request)));
@@ -151,7 +152,7 @@ public class DictionariesService {
         log.debug("Dictionary modify request: {}", request);
         
         var oldDictMono = this.dictionariesRepository.findByCode(request.getCode())
-            .switchIfEmpty(Mono.error(RestServerException.withMsg(
+            .switchIfEmpty(Mono.error(RestServerException.withStatus(HttpStatus.NOT_FOUND,
                 "Dictionary [" + request.getCode() + "] not found",
                 new IllegalArgumentException("Dictionary does not exist with code: " + request.getCode()))));
         
