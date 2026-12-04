@@ -108,8 +108,8 @@ html:root {
 
 /* -----------------------------------------------------------------------------
  * 3. Component visual consistency
- *    Every colour resolves from a semantic token. Tabler 1.7.x binds .btn-primary
- *    to --tblr-primary, so primary variants are remapped to --deep once here:
+ *    Every colour resolves from a semantic token. Tabler binds .btn-primary to
+ *    --tblr-btn-variant, so primary variants are remapped to --deep once here:
  *    white-on-deep meets AA in all four seasons, while --tblr-primary stays the
  *    bright decorative hue used by icons, tints and data numbers (spec §7.2).
  * -------------------------------------------------------------------------- */
