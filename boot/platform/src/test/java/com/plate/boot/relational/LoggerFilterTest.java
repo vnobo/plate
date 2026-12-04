@@ -1,5 +1,6 @@
 package com.plate.boot.relational;
 
+import com.plate.boot.commons.base.MethodType;
 import com.plate.boot.commons.exception.JsonException;
 import com.plate.boot.commons.utils.ContextUtils;
 import com.plate.boot.config.HttpCodecsProperties;
@@ -53,6 +54,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -106,6 +108,48 @@ class LoggerFilterTest {
         verify(chain).filter(any());
         Object requestDecorator = exchange.getAttribute(CACHED_SERVER_HTTP_REQUEST_DECORATOR_ATTR);
         assertThat(requestDecorator).isNull();
+    }
+
+    @Test
+    void filterLogsDeleteRequestWithoutBody() {
+        LoggerFilter filter = new LoggerFilter(new HttpCodecsProperties());
+        MockServerWebExchange exchange = MockServerWebExchange.from(
+                MockServerHttpRequest.delete("/api/x").build());
+        exchange.getResponse().setStatusCode(HttpStatus.NO_CONTENT);
+        WebFilterChain chain = mock(WebFilterChain.class);
+        when(chain.filter(any())).thenReturn(Mono.empty());
+
+        SecurityDetails details = securityDetails();
+        ApplicationEventPublisher publisher = mock(ApplicationEventPublisher.class);
+        ApplicationEventPublisher savedPublisher = ContextUtils.APPLICATION_EVENT_PUBLISHER;
+        ContextUtils.APPLICATION_EVENT_PUBLISHER = publisher;
+        try {
+            Mono<Void> result = filter.filter(exchange, chain)
+                    .contextWrite(ReactiveSecurityContextHolder.withSecurityContext(
+                            Mono.just(new SecurityContextImpl(authentication(details)))));
+
+            StepVerifier.create(result).verifyComplete();
+
+            ArgumentCaptor<LoggerEvent> captor = ArgumentCaptor.forClass(LoggerEvent.class);
+            verify(publisher).publishEvent(captor.capture());
+            LoggerReq logged = captor.getValue().getEntity();
+            assertThat(logged.getMethod()).isEqualTo(MethodType.DELETE);
+            assertThat(logged.getContext().get("requestBody").isObject()).isTrue();
+        } finally {
+            ContextUtils.APPLICATION_EVENT_PUBLISHER = savedPublisher;
+        }
+    }
+
+    @Test
+    void readRequestBodyReturnsEmptyObjectWhenBodyWasNotCached() {
+        LoggerFilter filter = new LoggerFilter(new HttpCodecsProperties());
+        MockServerWebExchange exchange = MockServerWebExchange.from(MockServerHttpRequest.delete("/x").build());
+
+        JsonNode result = (JsonNode) invokePrivate(filter, "readRequestBody",
+                new Class<?>[]{ServerWebExchange.class}, exchange);
+
+        assertThat(result.isObject()).isTrue();
+        assertThat(result.isEmpty()).isTrue();
     }
 
     @Test
@@ -361,6 +405,27 @@ class LoggerFilterTest {
                 new Class<?>[]{ServerWebExchange.class}, exchange);
 
         assertThat(result.get("foo").asString()).isEqualTo("bar");
+    }
+
+    @Test
+    void releaseResourcesReleasesCachedRequestAndResponseBodies() {
+        LoggerFilter filter = new LoggerFilter(new HttpCodecsProperties());
+        MockServerWebExchange exchange = MockServerWebExchange.from(MockServerHttpRequest.get("/x"));
+        PooledDataBuffer request = mock(PooledDataBuffer.class);
+        PooledDataBuffer response = mock(PooledDataBuffer.class);
+        when(request.isAllocated()).thenReturn(true);
+        when(response.isAllocated()).thenReturn(true);
+        exchange.getAttributes().put(CACHED_REQUEST_BODY_ATTR, request);
+        exchange.getAttributes().put("cachedOriginalRequestBodyBackup", request);
+        exchange.getAttributes().put(CACHED_RESPONSE_BODY_ATTR, response);
+        exchange.getAttributes().put("cachedOriginalResponseBodyBackup", response);
+
+        invokePrivate(filter, "releaseResources", new Class<?>[]{ServerWebExchange.class}, exchange);
+
+        verify(request, times(1)).release();
+        verify(response, times(1)).release();
+        assertThat((Object) exchange.getAttribute(CACHED_REQUEST_BODY_ATTR)).isNull();
+        assertThat((Object) exchange.getAttribute(CACHED_RESPONSE_BODY_ATTR)).isNull();
     }
 
     @Test

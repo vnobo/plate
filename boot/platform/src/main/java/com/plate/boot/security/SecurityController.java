@@ -6,6 +6,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import lombok.Data;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -101,8 +102,8 @@ public class SecurityController {
     public Mono<Object> bindOauth2(@NotBlank(message = "ClientRegistrationId cannot be empty") String clientRegistrationId,
                                    Authentication authentication, ServerWebExchange exchange) {
         return this.clientRepository.loadAuthorizedClient(clientRegistrationId, authentication, exchange)
-                .switchIfEmpty(Mono.defer(() -> Mono.error(RestServerException.withMsg("Client ["
-                                + clientRegistrationId + "] not found",
+                .switchIfEmpty(Mono.defer(() -> Mono.error(RestServerException.withStatus(HttpStatus.NOT_FOUND,
+                        "Client [" + clientRegistrationId + "] not found",
                         new NameNotFoundException("Client [" + clientRegistrationId + "] not found")))))
                 .flatMap(oAuth2AuthorizedClient -> Mono.just(oAuth2AuthorizedClient.getAccessToken()));
     }
@@ -120,13 +121,14 @@ public class SecurityController {
     public Mono<UserDetails> changePassword(@Valid @RequestBody ChangePasswordRequest request,
                                             Authentication authentication) {
         if (request.getPassword().equals(request.getNewPassword())) {
-            throw RestServerException.withMsg("New password cannot be the same as current password",
+            throw RestServerException.withStatus(HttpStatus.BAD_REQUEST,
+                    "New password cannot be the same as current password",
                     new IllegalArgumentException("New password cannot be the same as current password"));
         }
         String presentedPassword = request.getPassword();
         String currentEncodedPassword = (String) authentication.getCredentials();
         if (!this.passwordEncoder.matches(presentedPassword, currentEncodedPassword)) {
-            throw RestServerException.withMsg(
+            throw RestServerException.withStatus(HttpStatus.BAD_REQUEST,
                     "Current password verification failed",
                     new IllegalArgumentException("Current password verification failed"));
         }

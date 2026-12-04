@@ -50,24 +50,31 @@ All commands run from `boot/` directory:
 
 ```
 com.plate.boot/
-├── config/            # SecurityConfiguration, WebConfiguration, R2dbcConfiguration, RedisConfiguration, SessionConfiguration
-├── commons/
-│   ├── base/          # AbstractEntity<T>, AbstractCache, AbstractEvent, BaseEntity<T>, BaseView
+├── config/            # WebConfiguration, R2dbcConfiguration, RedisConfiguration, SessionConfiguration
+├── commons/           # OPEN shared kernel; never imports security/relational
+│   ├── base/          # AbstractEntity<T>, AbstractEvent, BaseEntity<T>, BaseView,
+│   │                  # UserAuditor, AuthenticatedUser, AuditorProvider, HttpHeadersConstants
 │   ├── query/         # QueryFragment (fluent SQL builder), QueryHelper, QueryJsonHelper
 │   ├── utils/         # ContextUtils (global helpers), DatabaseUtils, BeanUtils
 │   ├── converters/    # R2DBC type converters (JsonNode, UserAuditor, CustomTypes)
 │   └── exception/     # RestServerException, QueryException, JsonException, JsonPointerException
-├── relational/        # Non-security domain: dictionaries/, logger/, menus/
+├── relational/        # Business data: dictionaries/, logger/, menus/ (menus = @NamedInterface)
 │   └── LoggerFilter   # WebFilter for audit logging on non-safe HTTP methods
-└── security/          # Auth domain: SecurityManager, captcha/, oauth2/, core/ (user/, group/, tenant/)
+└── security/          # Auth domain: SecurityManager, SecurityConfiguration, captcha/, oauth2/,
+                       # core/ (user/, group/, tenant/)
 ```
+
+Spring Modulith 2.2.0 modules are declared in `package-info.java`; the arrangement is enforced by
+`ModulithArchitectureTests` (`ApplicationModules.verify()`). See root `AGENTS.md` §5 for the
+`allowedDependencies` contract. Keep `SecurityConfiguration` in the security module and shared
+contracts in commons — never reintroduce a `commons → security` import.
 
 ### Request Pipeline
 
 1. Netty (HTTP/2, port 8080) → `LoggerFilter` (audit logging for non-safe methods)
 2. Spring Security: session from Redis-backed WebSession, CSRF cookie validation, `@PreAuthorize`
 3. `WebConfiguration` routes by path prefix: `/rel/**` → `com.plate.boot.relational`, `/sec/**` → `com.plate.boot.security` (prefixes defined in `application.yml` `spring.webflux.properties.path-prefixes`, no `/v1` in the path; API version goes via `x-api-version` header)
-4. Controller → Service (extends `AbstractCache`, Redis caching, event publishing) → Repository (R2DBC `ReactiveCrudRepository` or `DatabaseClient`)
+4. Controller → Service (Spring Cache annotations, Redis caching, event publishing) → Repository (R2DBC `ReactiveCrudRepository` or `DatabaseClient`)
 
 ### Entity Pattern
 
@@ -86,9 +93,8 @@ com.plate.boot/
 
 ### Caching
 
-- Services extend `AbstractCache` → `queryWithCache()`, `countWithCache()`
+- Services use Spring Cache annotations (`@Cacheable`, `@CacheEvict`, `@CacheConfig`) over the Redis cache manager; there is no `AbstractCache` base class anymore
 - Redis prefix `plate:caches:`, TTL 10min (5min in tests)
-- Large objects (>256KB prod, >10MB test) skip caching
 
 ### Security
 
@@ -115,6 +121,8 @@ Common columns: UUIDv7 `code` (PK), `tenant_code`, `extend` JSONB, `text_search`
 - Response DTOs (e.g., `UserRes`) must omit sensitive fields like passwords
 - Path prefixes: `/rel` for relational, `/sec` for security endpoints (config-driven via `WebfluxProperties`; no `/v1` path segment)
 - Use `QueryFragment`/`QueryHelper`/`QueryJsonHelper` for all dynamic SQL — never string concatenation
+- Client-visible failures throw `RestServerException.withStatus(HttpStatus.CONFLICT|NOT_FOUND|BAD_REQUEST, …)`;
+  `withMsg(...)` is the 500 default for genuine server errors. Never reintroduce a 500 for a validation/conflict path.
 
 ## Coding Standards (MANDATORY)
 
@@ -135,9 +143,15 @@ ESLint/PMD/Checkstyle/JaCoCo config, no `lint`/`coverage` script, and no CI qual
 
 ## Testing
 
-Tests use **Testcontainers** with real PostgreSQL (`alexbob/postgres` image with zhparser) and Redis containers — no mocking of database/cache. Test config: `platform/src/test/resources/application.yml`. Docker daemon must be running.
+Tests use **Testcontainers** with real PostgreSQL (`ghcr.io/vnobo/postgres` image with zhparser) and Redis containers — no mocking of database/cache. Test config: `platform/src/test/resources/application.yml`. Docker daemon must be running.
 
 Test frameworks: JUnit 5, `StepVerifier` (reactive), `WebTestClient` (WebFlux), Mockito.
+
+Architecture tests (`ModulithArchitectureTests`) run with the normal suite and fail the build on
+module cycles, internal-package access or undeclared dependencies. Generate PlantUML module diagrams
+on demand with `./gradlew :platform:test --tests "com.plate.boot.ModulithDocumentationTests"`
+(output in `platform/build/spring-modulith-docs/`). Do NOT use `@ApplicationModuleTest`: AOT test
+processing fails with the current GraalVM/Jackson 3 setup.
 
 ## Environment
 

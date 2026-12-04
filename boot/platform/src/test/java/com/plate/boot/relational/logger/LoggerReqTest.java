@@ -2,7 +2,7 @@ package com.plate.boot.relational.logger;
 
 import com.plate.boot.commons.exception.RestServerException;
 import com.plate.boot.commons.utils.ContextUtils;
-import com.plate.boot.relational.MethodType;
+import com.plate.boot.commons.base.MethodType;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;

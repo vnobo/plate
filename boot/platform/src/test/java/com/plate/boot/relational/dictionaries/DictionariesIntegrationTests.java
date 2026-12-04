@@ -29,7 +29,7 @@ class DictionariesIntegrationTests extends AbstractIntegrationTests {
     @DisplayName("should expose dictionaries under the single path prefix")
     void shouldExposeDictionariesUnderSinglePrefix() {
         webTestClient.get().uri(relPrefix() + "/dictionaries")
-                .headers(headers -> headers.setBearerAuth(adminToken))
+                .headers(headers -> headers.set("X-Auth-Token", adminToken))
                 .exchange()
                 .expectStatus().isOk();
     }
@@ -38,7 +38,7 @@ class DictionariesIntegrationTests extends AbstractIntegrationTests {
     @DisplayName("should not expose dictionaries under a doubled path prefix")
     void shouldNotExposeDictionariesUnderDoubledPrefix() {
         webTestClient.get().uri(relPrefix() + "/rel/dictionaries")
-                .headers(headers -> headers.setBearerAuth(adminToken))
+                .headers(headers -> headers.set("X-Auth-Token", adminToken))
                 .exchange()
                 .expectStatus().isEqualTo(HttpStatus.NOT_FOUND);
     }

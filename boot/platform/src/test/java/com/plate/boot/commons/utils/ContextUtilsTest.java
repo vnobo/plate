@@ -1,6 +1,7 @@
 package com.plate.boot.commons.utils;
 
 import com.plate.boot.commons.base.AbstractEvent;
+import com.plate.boot.commons.base.AuthenticatedUser;
 import com.plate.boot.security.SecurityDetails;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -266,7 +267,7 @@ class ContextUtilsTest {
     void securityDetailsIsEmptyWhenAuthenticationIsNull() {
         Authentication auth = null;
 
-        SecurityDetails result = ContextUtils.securityDetails()
+        AuthenticatedUser result = ContextUtils.securityDetails()
                 .contextWrite(ReactiveSecurityContextHolder.withSecurityContext(
                         Mono.just(new SecurityContextImpl(auth))))
                 .block();
@@ -284,7 +285,7 @@ class ContextUtilsTest {
         Authentication auth = mock(Authentication.class);
         when(auth.getPrincipal()).thenReturn("not-an-auditor");
 
-        SecurityDetails result = ContextUtils.securityDetails()
+        AuthenticatedUser result = ContextUtils.securityDetails()
                 .contextWrite(ReactiveSecurityContextHolder.withSecurityContext(
                         reactor.core.publisher.Mono.just(new SecurityContextImpl(auth))))
                 .block();
@@ -300,7 +301,7 @@ class ContextUtilsTest {
         Authentication auth = mock(Authentication.class);
         when(auth.getPrincipal()).thenReturn(details);
 
-        SecurityDetails result = ContextUtils.securityDetails()
+        AuthenticatedUser result = ContextUtils.securityDetails()
                 .contextWrite(ReactiveSecurityContextHolder.withSecurityContext(
                         reactor.core.publisher.Mono.just(new SecurityContextImpl(auth))))
                 .block();

@@ -1,8 +1,8 @@
 package com.plate.boot.relational.logger;
 
 import com.plate.boot.commons.utils.ContextUtils;
-import com.plate.boot.relational.MethodType;
-import com.plate.boot.security.core.UserAuditor;
+import com.plate.boot.commons.base.MethodType;
+import com.plate.boot.commons.base.UserAuditor;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;

@@ -1,4 +1,4 @@
-package com.plate.boot.config;
+package com.plate.boot.security;
 
 import com.plate.boot.commons.utils.ContextUtils;
 import org.junit.jupiter.api.AfterAll;

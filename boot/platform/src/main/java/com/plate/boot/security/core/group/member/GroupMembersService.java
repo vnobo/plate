@@ -42,7 +42,7 @@ public class GroupMembersService {
      * @return A Flux of GroupMemberRes objects matching the search criteria
      */
     @Cacheable(key = "T(com.plate.boot.commons.utils.BeanUtils).cacheKey(#request,#pageable) + ':data'",
-            unless = "#result == null || #result.isEmpty()", sync = true)
+            unless = "#result == null || #result.isEmpty()")
     public Flux<GroupMemberRes> search(GroupMemberReq request, Pageable pageable) {
         QueryFragment fragment = request.toParamSql().pageable(pageable);
         return DatabaseUtils.query(fragment.querySql(), fragment, GroupMemberRes.class);
@@ -125,7 +125,9 @@ public class GroupMembersService {
     @EventListener(value = GroupEvent.class, condition = "#event.kind.name() == 'DELETE'")
     public void onUserDeletedEvent(GroupEvent event) {
         this.memberRepository.deleteByGroupCode(event.getEntity().getCode())
-                .subscribe(result -> log.info("Deleted group members for group coe: {}," +
-                        " result count: {}.", event.getEntity().getCode(), result));
+                .subscribe(result -> log.info("Deleted group members for group code: {}," +
+                                " result count: {}.", event.getEntity().getCode(), result),
+                        throwable -> log.error("Failed to delete group members for group code: {}",
+                                event.getEntity().getCode(), throwable));
     }
 }

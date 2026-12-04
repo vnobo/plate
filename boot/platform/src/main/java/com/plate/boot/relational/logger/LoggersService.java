@@ -39,7 +39,7 @@ public class LoggersService {
      * @return A Flux of Logger objects matching the search criteria, respecting the specified pagination.
      */
     @Cacheable(key = "T(com.plate.boot.commons.utils.BeanUtils).cacheKey(#request,#pageable) + ':data'",
-            unless = "#result == null || #result.isEmpty()", sync = true)
+            unless = "#result == null || #result.isEmpty()")
     public Flux<LoggerRes> search(LoggerReq request, Pageable pageable) {
         QueryFragment queryFragment = request.query().pageable(pageable);
         return DatabaseUtils.query(queryFragment.querySql(), queryFragment, LoggerRes.class);
@@ -113,7 +113,8 @@ public class LoggersService {
     @Scheduled(cron = "0 0 1 * * ?")
     public void clearLoggers() {
         this.loggersRepository.deleteByCreatedAtBefore(LocalDateTime.now().minusYears(1))
-                .subscribe(res -> log.info("CLEAN UP EXPIRED LOGS: {}", res));
+                .subscribe(res -> log.info("CLEAN UP EXPIRED LOGS: {}", res),
+                        throwable -> log.error("Failed to clean up expired logs", throwable));
     }
 
     /**
@@ -131,8 +132,9 @@ public class LoggersService {
         if (event.getKind() == LoggerEvent.Kind.INSERT) {
             var logger = event.getEntity();
             this.operate(logger).subscribe(res ->
-                    log.debug("{}Client request log save result. log code: {}, id: {}",
-                            res.getPrefix(), res.getCode(), res.getId()));
+                            log.debug("{}Client request log save result. log code: {}, id: {}",
+                                    res.getPrefix(), res.getCode(), res.getId()),
+                    throwable -> log.error("Failed to save client request log", throwable));
         }
     }
 }

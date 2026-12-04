@@ -15,6 +15,7 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.relational.core.query.Query;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import reactor.core.publisher.Flux;
@@ -50,7 +51,7 @@ public class MenusService {
      * @return A Flux of Menu entities matching the search criteria.
      */
     @Cacheable(key = "T(com.plate.boot.commons.utils.BeanUtils).cacheKey(#request,#pageable) + ':data'",
-            unless = "#result == null || #result.isEmpty()", sync = true)
+            unless = "#result == null || #result.isEmpty()")
     public Flux<Menu> search(MenuReq request, Pageable pageable) {
         Query query = Query.query(request.toCriteria()).with(pageable).sort(Sort.by("sortNo"));
         return DatabaseUtils.query(query, Menu.class);
@@ -84,7 +85,7 @@ public class MenusService {
     public Mono<Menu> add(MenuReq request) {
         log.debug("Menu add request: {}", request);
         var existsMono = this.menusRepository.findByTenantCodeAndAuthority(request.getTenantCode(), request.getAuthority());
-        existsMono = existsMono.flatMap(_ -> Mono.error(RestServerException.withMsg(
+        existsMono = existsMono.flatMap(_ -> Mono.error(RestServerException.withStatus(HttpStatus.CONFLICT,
                 "Add menu[" + request.getName() + "] is exists",
                 new IllegalArgumentException("The menu already exists, please try another name. is params: "
                         + request.getAuthority()))));
@@ -102,7 +103,7 @@ public class MenusService {
     public Mono<Menu> modify(MenuReq request) {
         log.debug("Menu update request: {}", request);
         var oldMunuMono = this.menusRepository.findByCode(request.getCode())
-                .switchIfEmpty(Mono.error(RestServerException.withMsg(
+                .switchIfEmpty(Mono.error(RestServerException.withStatus(HttpStatus.NOT_FOUND,
                         "Modify menu [" + request.getName() + "] is empty",
                         new IllegalArgumentException("The menu does not exist, please choose another name. is code: "
                                 + request.getCode()))));
@@ -144,11 +145,16 @@ public class MenusService {
             return this.menusRepository.save(menu)
                     .doOnNext((res) -> ContextUtils.eventPublisher(MenuEvent.insert(res)));
         } else {
-            return this.menusRepository.findById(menu.getId()).flatMap(old -> {
-                menu.setCode(old.getCode());
-                menu.setCreatedAt(old.getCreatedAt());
-                return this.menusRepository.save(menu);
-            }).doOnNext((res) -> ContextUtils.eventPublisher(MenuEvent.update(res)));
+            return this.menusRepository.findById(menu.getId())
+                    .switchIfEmpty(Mono.error(RestServerException.withStatus(HttpStatus.NOT_FOUND,
+                            "Menu [" + menu.getCode() + "] not found",
+                            new IllegalArgumentException("The menu to update does not exist, code: "
+                                    + menu.getCode()))))
+                    .flatMap(old -> {
+                        menu.setCode(old.getCode());
+                        menu.setCreatedAt(old.getCreatedAt());
+                        return this.menusRepository.save(menu);
+                    }).doOnNext((res) -> ContextUtils.eventPublisher(MenuEvent.update(res)));
         }
     }
 

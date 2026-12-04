@@ -4,8 +4,8 @@ import com.google.common.base.CaseFormat;
 import com.google.common.collect.Maps;
 import com.plate.boot.commons.exception.JsonException;
 import com.plate.boot.commons.exception.JsonPointerException;
-import com.plate.boot.security.core.UserAuditor;
-import com.plate.boot.security.core.UserAuditorAware;
+import com.plate.boot.commons.base.UserAuditor;
+import com.plate.boot.commons.base.AuditorProvider;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.beans.factory.InitializingBean;
 import org.springframework.data.domain.Pageable;
@@ -38,19 +38,19 @@ import java.util.stream.Collectors;
 public final class BeanUtils implements InitializingBean {
 
     /**
-     * Static reference to the {@link UserAuditorAware} instance.
+     * Static reference to the {@link AuditorProvider} instance.
      * Used by {@link #serializeUserAuditor(Object)} to resolve auditor details by code.
      */
-    public static UserAuditorAware USER_AUDITOR_AWARE;
+    public static AuditorProvider USER_AUDITOR_AWARE;
 
-    private final UserAuditorAware auditorAware;
+    private final AuditorProvider auditorAware;
 
     /**
-     * Constructs a new BeanUtils instance with the provided {@link UserAuditorAware}.
+     * Constructs a new BeanUtils instance with the provided {@link AuditorProvider}.
      *
-     * @param usersService the {@link UserAuditorAware} instance used to resolve auditor details by code
+     * @param usersService the {@link AuditorProvider} instance used to resolve auditor details by code
      */
-    public BeanUtils(UserAuditorAware usersService) {
+    public BeanUtils(AuditorProvider usersService) {
         this.auditorAware = usersService;
     }
 

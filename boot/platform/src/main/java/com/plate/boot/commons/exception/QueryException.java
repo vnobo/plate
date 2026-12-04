@@ -1,5 +1,8 @@
 package com.plate.boot.commons.exception;
 
+import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
+
 /**
  * Custom exception class for handling query-related errors.
  * Extends the RestServerException to provide additional context for query errors.
@@ -32,6 +35,17 @@ public class QueryException extends RestServerException {
     }
 
     /**
+     * Constructs a new QueryException with an explicit HTTP status.
+     *
+     * @param status    the HTTP status to return
+     * @param message   the detail message
+     * @param throwable the cause
+     */
+    public QueryException(HttpStatusCode status, String message, Throwable throwable) {
+        super(status, message, throwable);
+    }
+
+    /**
      * Creates a new QueryException with the specified detail message and cause.
      *
      * @param message   the detail message.
@@ -40,5 +54,16 @@ public class QueryException extends RestServerException {
      */
     public static QueryException withError(String message, Throwable throwable) {
         return new QueryException(message, throwable);
+    }
+
+    /**
+     * Creates a {@code 400 Bad Request} exception for an invalid client query operand.
+     *
+     * @param message   the detail message
+     * @param throwable the cause
+     * @return a new instance carrying {@code 400 Bad Request}
+     */
+    public static QueryException withBadRequest(String message, Throwable throwable) {
+        return new QueryException(HttpStatus.BAD_REQUEST, message, throwable);
     }
 }

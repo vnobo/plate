@@ -153,7 +153,7 @@ pnpm serve:ssr:ng-plate  # Serve the SSR build (Express, http://localhost:4000)
 
 | Sub-package | Core classes | Responsibility |
 |-------------|--------------|----------------|
-| `base/` | `AbstractEntity`, `AbstractCache`, `AbstractEvent`, `BaseEntity`, `BaseView` | Entity base classes (`code` UUIDv7 PK, `tenantCode`, `extend` JSONB, `version` optimistic lock, audit fields) |
+| `base/` | `AbstractEntity`, `AbstractEvent`, `BaseEntity`, `BaseView` | Entity base classes (`code` UUIDv7 PK, `tenantCode`, `extend` JSONB, `version` optimistic lock, audit fields) |
 | `query/` | `QueryFragment`, `QueryHelper`, `QueryJsonHelper` | Dynamic SQL builder (`from()`, `where()`, `in()`, `like()`, `between()`, `orderBy()`, `groupBy()`, `limit()`, `pageable()`, `ts()` full-text search) |
 | `utils/` | `ContextUtils`, `DatabaseUtils`, `BeanUtils` | Global utilities: `securityDetails()` current user, `nextId()` UUIDv7, `eventPublisher()` event publish, `OBJECT_MAPPER` |
 | `converters/` | `JsonNodeConverters`, `UserAuditorConverters` | R2DBC type converters (JSONB ↔ JsonNode) |
@@ -182,7 +182,7 @@ pnpm serve:ssr:ng-plate  # Serve the SSR build (Express, http://localhost:4000)
 | `captcha/` | `CaptchaController`, `CaptchaRepository` | Captcha (Redis-backed, permitAll) |
 | `oauth2/` | `Oauth2UserService`, `Oauth2SuccessHandler` | GitHub OAuth2 auto-register/bind, XHR-aware responses |
 
-**Standard structure per feature package**: Entity → `*Req` (request DTO) → `*Res` (response DTO) → `*Event` (domain event) → `*Service` (extends `AbstractCache`) → `*Repository` (R2DBC) → `*Controller` (returns `Mono`/`Flux`).
+**Standard structure per feature package**: Entity → `*Req` (request DTO) → `*Res` (response DTO) → `*Event` (domain event) → `*Service` (Spring Cache annotations) → `*Repository` (R2DBC) → `*Controller` (returns `Mono`/`Flux`).
 
 ### 3.5 relational/ submodules
 
@@ -213,7 +213,7 @@ HTTP Request (Netty, port 8080, HTTP/2)
     /oauth2/logout → Spring Security internal endpoint (filter-based, NOT prefixed)
        │
        ▼
- Controller → Service (AbstractCache, Redis cache, event publish) → Repository (R2DBC) → PostgreSQL
+ Controller → Service (Spring Cache, Redis cache, event publish) → Repository (R2DBC) → PostgreSQL
 ```
 
 ### 3.7 Authentication flow
@@ -272,28 +272,38 @@ HTTP Request (Netty, port 8080, HTTP/2)
 
 ## 5. Module Dependency Rules
 
+Application modules are declared with `@ApplicationModule` in each package's `package-info.java` and
+**enforced by `ModulithArchitectureTests.verifyModuleStructure()`** (`ApplicationModules.verify()`),
+which runs with the normal backend test suite. Do not weaken these declarations.
+
 ```
-Config Agent ──┐
-               ▼
-Commons Agent ──┘  (base/query/utils/converters/exception)
-       │
-  ┌────┴────┐
-  ▼         ▼
-Security   Relational   (mutually independent, no cross-dependency)
-  │         │
-  └────┬────┘
-       ▼
-   Frontend Agent (Angular UI)
+commons  (OPEN shared kernel: base/query/utils/converters/exception)
+   ▲              ▲
+   │              │
+config         relational ──NamedInterface "menus"──▶ security
+   ▲                  ▲                                  │
+   └──────────────────┴──────────────────────────────────┘
 ```
+
+| Module | `allowedDependencies` | Meaning |
+|--------|----------------------|---------|
+| `commons` | OPEN (none) | Shared kernel. Must never depend on business modules; expose shared contracts (`AuthenticatedUser`, `AuditorProvider`, `UserAuditor`) here instead of importing security types. |
+| `config` | `{}` | Pure infrastructure. No business Controller/Service calls. `SecurityConfiguration` belongs to the **security** module, not here. |
+| `relational` | `commons`, `config` | Business data (dictionaries/menus/logger). |
+| `security` | `commons`, `relational::menus` | Identity/access. Consumes menu events only through the `menus` named interface — no direct dependency on relational internals. |
 
 | Rule | Status |
 |------|--------|
-| `commons/` → `security/` or `relational/` | ❌ **Forbidden** |
-| `config/` → business Controller/Service method calls | ❌ **Forbidden** |
-| `security/` ↔ `relational/` | ❌ **Forbidden cross-dependency** |
-| `security/` → `commons/` | ✅ Allowed |
-| `relational/` → `commons/` | ✅ Allowed |
+| `commons/` → `security/` or `relational/` | ❌ **Forbidden** (verified) |
+| `config/` → business Controller/Service method calls | ❌ **Forbidden** (empty allowedDependencies) |
+| `security/` ↔ `relational/` direct cross-dependency | ❌ **Forbidden**; cross-module events must go through a `@NamedInterface` |
+| `security/` → `commons/`, `relational/` → `commons/` | ✅ Allowed |
 | Any module → `ContextUtils` | ✅ Allowed |
+
+Architecture docs (`components.puml`, `module-*.puml`) are generated into `build/spring-modulith-docs/`
+by `ModulithDocumentationTests` (run on demand, not in CI). Event listeners stay on `@EventListener`
+because no persistent event publication registry is enabled; `@ApplicationModuleListener` requires
+`spring-modulith-events-*` and is intentionally out of scope.
 
 ---
 
@@ -390,7 +400,7 @@ Every business table carries `tenant_code`, but isolation is **not** enforced by
 - **Integration tests**: `platform/src/test/java/com/plate/boot/**/*IntegrationTests.java` (extend `AbstractIntegrationTests`, `@SpringBootTest(webEnvironment = RANDOM_PORT)`, `WebTestClient`)
 - **Context tests**: `ApplicationContextTests.java` (Spring context + infrastructure/security/Testcontainers bean loading)
 - **Unit tests**: `**/*Test.java` — `commons/` (base, query, utils, converters, exception) plus `security/` (`AuthenticationTokenTest`, `CaptchaRepositoryTest`, `CaptchaTokenTest`, `UserAuthoritiesServiceTest`) (Mockito + StepVerifier)
-- **Infrastructure**: `InfrastructureConfiguration.java` (Testcontainers: `alexbob/postgres` + zhparser, Redis)
+- **Infrastructure**: `InfrastructureConfiguration.java` (Testcontainers: `ghcr.io/vnobo/postgres` + zhparser, Redis)
 - **Test config**: `src/test/resources/application.yml` (cache TTL 5min, maxInMemorySize 10MB, debug logging)
 - **Prerequisite**: Docker daemon must be running
 

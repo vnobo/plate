@@ -1,7 +1,7 @@
 package com.plate.boot.commons.base;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
-import com.plate.boot.security.core.UserAuditor;
+import com.plate.boot.commons.base.UserAuditor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import org.springframework.data.annotation.*;

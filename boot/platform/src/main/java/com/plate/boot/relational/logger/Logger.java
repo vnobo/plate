@@ -1,7 +1,7 @@
 package com.plate.boot.relational.logger;
 
 import com.plate.boot.commons.base.AbstractEntity;
-import com.plate.boot.relational.MethodType;
+import com.plate.boot.commons.base.MethodType;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import org.springframework.data.relational.core.mapping.Table;

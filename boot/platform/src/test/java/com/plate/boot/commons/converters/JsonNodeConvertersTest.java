@@ -1,5 +1,6 @@
 package com.plate.boot.commons.converters;
 
+import com.plate.boot.commons.base.MethodType;
 import com.plate.boot.commons.exception.JsonException;
 import com.plate.boot.commons.exception.RestServerException;
 import com.plate.boot.commons.utils.ContextUtils;
@@ -37,8 +38,8 @@ class JsonNodeConvertersTest {
     void methodTypeReadConverterResolvesKnownMethod() {
         var converter = new JsonNodeConverters.MethodTypeReadConverter();
 
-        assertThat(converter.convert("POST")).isEqualTo(com.plate.boot.relational.MethodType.POST);
-        assertThat(converter.convert("DELETE")).isEqualTo(com.plate.boot.relational.MethodType.DELETE);
+        assertThat(converter.convert("POST")).isEqualTo(MethodType.POST);
+        assertThat(converter.convert("DELETE")).isEqualTo(MethodType.DELETE);
     }
 
     @Test
@@ -53,7 +54,7 @@ class JsonNodeConvertersTest {
     void methodTypeWriteConverterReturnsName() {
         var converter = new JsonNodeConverters.MethodTypeWriteConverter();
 
-        assertThat(converter.convert(com.plate.boot.relational.MethodType.PUT)).isEqualTo("PUT");
+        assertThat(converter.convert(MethodType.PUT)).isEqualTo("PUT");
     }
 
     @Test

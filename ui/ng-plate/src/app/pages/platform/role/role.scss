@@ -23,7 +23,7 @@
 }
 
 .role-tree-node:hover {
-  background-color: rgba(var(--tblr-primary-rgb), 0.06);
+  background-color: color-mix(in srgb, var(--tblr-primary) 6%, transparent);
 }
 
 .role-tree-node.active {

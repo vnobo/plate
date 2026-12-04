@@ -49,7 +49,7 @@ public class TenantMembersService {
      * @return a Flux of TenantMemberRes objects matching the search criteria
      */
     @Cacheable(key = "T(com.plate.boot.commons.utils.BeanUtils).cacheKey(#request,#pageable) + ':data'",
-            unless = "#result == null || #result.isEmpty()", sync = true)
+            unless = "#result == null || #result.isEmpty()")
     public Flux<TenantMemberRes> search(TenantMemberReq request, Pageable pageable) {
         QueryFragment fragment = request.toParamSql().pageable(pageable);
         return DatabaseUtils.query(fragment.querySql(), fragment, TenantMemberRes.class);

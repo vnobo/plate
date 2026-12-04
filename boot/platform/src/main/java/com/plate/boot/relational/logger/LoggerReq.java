@@ -1,7 +1,7 @@
 package com.plate.boot.relational.logger;
 
+import com.plate.boot.commons.base.MethodType;
 import com.plate.boot.commons.utils.BeanUtils;
-import com.plate.boot.relational.MethodType;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.ToString;

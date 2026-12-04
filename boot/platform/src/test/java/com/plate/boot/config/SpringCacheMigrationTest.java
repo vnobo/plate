@@ -98,6 +98,17 @@ class SpringCacheMigrationTest {
     }
 
     @Test
+    void noCacheableMethodCombinesSyncWithUnless() {
+        READS.forEach((type, methods) -> {
+            for (String name : methods) {
+                Cacheable cacheable = publicMethod(type, name).getAnnotation(Cacheable.class);
+                assertThat(cacheable.sync() && !cacheable.unless().isEmpty())
+                        .as(type.getSimpleName() + "#" + name).isFalse();
+            }
+        });
+    }
+
+    @Test
     void legacyCacheBaseClassIsGone() {
         assertThatThrownBy(() -> Class.forName("com.plate.boot.commons.base.AbstractCache"))
                 .isInstanceOf(ClassNotFoundException.class);

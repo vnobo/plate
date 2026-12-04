@@ -39,7 +39,7 @@ public class GroupsService {
      * @return Stream of group information that meets the conditions
      */
     @Cacheable(key = "T(com.plate.boot.commons.utils.BeanUtils).cacheKey(#request,#pageable) + ':data'",
-            unless = "#result == null || #result.isEmpty()", sync = true)
+            unless = "#result == null || #result.isEmpty()")
     public Flux<Group> search(GroupReq request, Pageable pageable) {
         QueryFragment queryFragment = request.query().pageable(pageable);
         return DatabaseUtils.query(queryFragment.querySql(), queryFragment, Group.class);
