@@ -4,7 +4,7 @@ import com.plate.boot.commons.exception.RestServerException;
 import com.plate.boot.commons.utils.DatabaseUtils;
 import com.plate.boot.relational.menus.Menu;
 import com.plate.boot.relational.menus.MenuEvent;
-import com.plate.boot.security.core.UserAuditor;
+import com.plate.boot.commons.base.UserAuditor;
 import com.plate.boot.security.core.user.User;
 import com.plate.boot.security.core.user.UserEvent;
 import org.junit.jupiter.api.AfterEach;

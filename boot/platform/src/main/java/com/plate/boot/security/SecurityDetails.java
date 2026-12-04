@@ -2,7 +2,8 @@ package com.plate.boot.security;
 
 import com.fasterxml.jackson.annotation.JsonGetter;
 import com.fasterxml.jackson.annotation.JsonIgnore;
-import com.plate.boot.security.core.UserAuditor;
+import com.plate.boot.commons.base.AuthenticatedUser;
+import com.plate.boot.commons.base.UserAuditor;
 import com.plate.boot.security.core.group.member.GroupMemberRes;
 import com.plate.boot.security.core.tenant.member.TenantMemberRes;
 import com.plate.boot.security.core.user.User;
@@ -27,7 +28,7 @@ import static com.plate.boot.commons.utils.ContextUtils.DEFAULT_UUID_CODE;
  */
 @Setter
 @Getter
-public final class SecurityDetails extends DefaultOAuth2User implements UserDetails {
+public final class SecurityDetails extends DefaultOAuth2User implements UserDetails, AuthenticatedUser {
 
     /**
      * Represents the unique identifier code for a security detail within the {@link SecurityDetails} class.

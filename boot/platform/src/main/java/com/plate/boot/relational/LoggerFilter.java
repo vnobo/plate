@@ -5,8 +5,8 @@ import com.plate.boot.commons.utils.ContextUtils;
 import com.plate.boot.config.HttpCodecsProperties;
 import com.plate.boot.relational.logger.LoggerEvent;
 import com.plate.boot.relational.logger.LoggerReq;
-import com.plate.boot.security.SecurityDetails;
-import com.plate.boot.security.core.UserAuditor;
+import com.plate.boot.commons.base.AuthenticatedUser;
+import com.plate.boot.commons.base.UserAuditor;
 import io.netty.buffer.Unpooled;
 import io.netty.util.internal.EmptyArrays;
 import lombok.NonNull;
@@ -351,7 +351,7 @@ public class LoggerFilter implements WebFilter {
      * @param userDetails Optional security details of the authenticated user, containing a username
      *                    and a tenant code. If not provided, defaults are used.
      */
-    private void logRequest(ServerWebExchange exchange, SecurityDetails userDetails) {
+    private void logRequest(ServerWebExchange exchange, AuthenticatedUser userDetails) {
         ServerHttpRequest request = exchange.getRequest();
         ServerHttpResponse response = exchange.getResponse();
 

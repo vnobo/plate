@@ -2,8 +2,8 @@ package com.plate.boot.commons.utils;
 
 import com.plate.boot.commons.exception.JsonPointerException;
 import com.plate.boot.commons.exception.RestServerException;
-import com.plate.boot.security.core.UserAuditor;
-import com.plate.boot.security.core.UserAuditorAware;
+import com.plate.boot.commons.base.UserAuditor;
+import com.plate.boot.commons.base.AuditorProvider;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -22,12 +22,12 @@ import static org.mockito.Mockito.when;
 /**
  * Unit tests for {@link BeanUtils} (no Spring / container required).
  * Only the pure helpers are exercised; {@code serializeUserAuditor} is tested with a
- * mocked {@link UserAuditorAware} for the auditor-resolution branch.
+ * mocked {@link AuditorProvider} for the auditor-resolution branch.
  */
 class BeanUtilsTest {
 
     private static JsonMapper savedMapper;
-    private static UserAuditorAware savedAuditorAware;
+    private static AuditorProvider savedAuditorAware;
 
     @BeforeAll
     static void setUp() {
@@ -233,7 +233,7 @@ class BeanUtilsTest {
 
     @Test
     void serializeUserAuditorResolvesAuditorField() {
-        UserAuditorAware aware = mock(UserAuditorAware.class);
+        AuditorProvider aware = mock(AuditorProvider.class);
         UUID code = UUID.randomUUID();
         when(aware.loadByCode(code)).thenReturn(reactor.core.publisher.Mono.just(UserAuditor.of(code, "Resolved")));
         BeanUtils.USER_AUDITOR_AWARE = aware;
@@ -259,7 +259,7 @@ class BeanUtilsTest {
 
     @Test
     void serializeUserAuditorRecoversWhenLoaderErrors() {
-        UserAuditorAware aware = mock(UserAuditorAware.class);
+        AuditorProvider aware = mock(AuditorProvider.class);
         UUID code = UUID.randomUUID();
         when(aware.loadByCode(code)).thenReturn(reactor.core.publisher.Mono.error(new RuntimeException("db down")));
         BeanUtils.USER_AUDITOR_AWARE = aware;
@@ -314,8 +314,8 @@ class BeanUtilsTest {
 
     @Test
     void afterPropertiesSetRegistersAuditorAware() {
-        UserAuditorAware aware = mock(UserAuditorAware.class);
-        UserAuditorAware saved = BeanUtils.USER_AUDITOR_AWARE;
+        AuditorProvider aware = mock(AuditorProvider.class);
+        AuditorProvider saved = BeanUtils.USER_AUDITOR_AWARE;
         try {
             new BeanUtils(aware).afterPropertiesSet();
             assertThat(BeanUtils.USER_AUDITOR_AWARE).isSameAs(aware);

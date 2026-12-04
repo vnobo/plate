@@ -1,7 +1,9 @@
 package com.plate.boot.security.core;
 
+import com.plate.boot.commons.base.AuditorProvider;
+import com.plate.boot.commons.base.AuthenticatedUser;
+import com.plate.boot.commons.base.UserAuditor;
 import com.plate.boot.commons.utils.ContextUtils;
-import com.plate.boot.security.SecurityDetails;
 import com.plate.boot.security.core.user.User;
 import com.plate.boot.security.core.user.UsersRepository;
 import lombok.NonNull;
@@ -29,7 +31,7 @@ import java.util.UUID;
 @Log4j2
 @Component
 @CacheConfig(cacheNames = "user-auditors")
-public class UserAuditorAware implements ReactiveAuditorAware<UserAuditor> {
+public class UserAuditorAware implements ReactiveAuditorAware<UserAuditor>, AuditorProvider {
 
     /**
      * Repository for accessing user data.
@@ -75,6 +77,7 @@ public class UserAuditorAware implements ReactiveAuditorAware<UserAuditor> {
         if (code == null) {
             return Mono.empty();
         }
-        return this.usersRepository.findByCode(code).map(UserAuditor::withUser);
+        return this.usersRepository.findByCode(code)
+                .map(user -> UserAuditor.of(user.getCode(), user.getName()));
     }
 }

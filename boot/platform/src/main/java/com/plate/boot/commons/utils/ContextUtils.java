@@ -1,7 +1,7 @@
 package com.plate.boot.commons.utils;
 
 import com.plate.boot.commons.base.AbstractEvent;
-import com.plate.boot.security.SecurityDetails;
+import com.plate.boot.commons.base.AuthenticatedUser;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.beans.factory.InitializingBean;
 import org.springframework.context.ApplicationEventPublisher;
@@ -33,7 +33,7 @@ import java.util.UUID;
  * proper setup during application initialization.
  * <p>
  * It offers functionalities such as retrieving the client IP address, accessing the current
- * {@link com.plate.boot.security.SecurityDetails} within the reactive security context,
+ * {@link com.plate.boot.commons.base.AuthenticatedUser} within the reactive security context,
  * generating time-ordered UUIDv7 identifiers, building password encoders, publishing domain
  * events, and exposing shared JSON/cache/event-publisher instances used across the application.
  */
@@ -264,21 +264,21 @@ public final class ContextUtils implements InitializingBean {
      * Retrieves the security details of the currently authenticated user.
      * <p>
      * This method accesses the security context asynchronously and extracts the principal,
-     * which is then cast to a {@link SecurityDetails} object. It is designed to be used
+     * which is then cast to a {@link com.plate.boot.commons.base.AuthenticatedUser} object. It is designed to be used
      * within a reactive environment where security information is required for further processing.
      * </p>
      *
-     * @return A {@link Mono} emitting the {@link SecurityDetails} associated with the
+     * @return A {@link Mono} emitting the {@link AuthenticatedUser} associated with the
      * current authentication context, or an empty Mono if no authentication is present.
      */
-    public static Mono<SecurityDetails> securityDetails() {
+    public static Mono<AuthenticatedUser> securityDetails() {
         return ReactiveSecurityContextHolder.getContext().flatMap(securityContext -> {
             Authentication authentication = securityContext.getAuthentication();
             if (authentication == null) {
                 return Mono.empty();
             }
             Object principal = authentication.getPrincipal();
-            return principal instanceof SecurityDetails ? Mono.just((SecurityDetails) principal) : Mono.empty();
+            return principal instanceof AuthenticatedUser ? Mono.just((AuthenticatedUser) principal) : Mono.empty();
         });
     }
 

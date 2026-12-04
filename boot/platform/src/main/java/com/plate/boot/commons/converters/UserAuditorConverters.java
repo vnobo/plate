@@ -1,6 +1,6 @@
 package com.plate.boot.commons.converters;
 
-import com.plate.boot.security.core.UserAuditor;
+import com.plate.boot.commons.base.UserAuditor;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.beans.factory.InitializingBean;
 import org.springframework.context.annotation.Configuration;
