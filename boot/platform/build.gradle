@@ -14,6 +14,10 @@ graalvmNative {
 
 dependencies {
 
+    implementation platform("org.springframework.modulith:spring-modulith-bom:2.2.0")
+    implementation 'org.springframework.modulith:spring-modulith-starter-core'
+    testImplementation 'org.springframework.modulith:spring-modulith-starter-test'
+
     implementation 'org.springframework.boot:spring-boot-starter-aspectj'
     implementation 'org.springframework.boot:spring-boot-starter-cache'
     implementation 'org.springframework.boot:spring-boot-starter-security'
