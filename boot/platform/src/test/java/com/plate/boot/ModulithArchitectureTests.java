@@ -6,11 +6,12 @@ import org.springframework.modulith.core.ApplicationModules;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Verifies the logical application module arrangement of the platform.
- * <p>
- * During the migration this test reports structural violations without failing the build so that
- * the existing suite keeps its baseline. Once all violations are resolved, {@link #verifyModuleStructure()}
- * switches to the strict {@link ApplicationModules#verify()} check.
+ * Verifies the logical application module arrangement of the platform:
+ * <ul>
+ *   <li>exactly four modules (commons as OPEN shared kernel, config/security/relational as CLOSED),</li>
+ *   <li>no dependency cycles and no access to internal packages,</li>
+ *   <li>declared {@code allowedDependencies} are respected.</li>
+ * </ul>
  */
 class ModulithArchitectureTests {
 
@@ -24,19 +25,6 @@ class ModulithArchitectureTests {
     }
 
     @Test
-    void reportCurrentViolations() {
-        var violations = ApplicationModules.of(BootApplication.class).detectViolations();
-
-        System.out.println("=== Spring Modulith structural violations: "
-                + violations.getMessages().size() + " ===");
-        for (String violation : violations.getMessages()) {
-            System.out.println("  - " + violation);
-        }
-    }
-
-    /**
-     * Strict architecture gate. Uncomment the verify() call once the migration is complete.
-     */
     void verifyModuleStructure() {
         ApplicationModules.of(BootApplication.class).verify();
     }
