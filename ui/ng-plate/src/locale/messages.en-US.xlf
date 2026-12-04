@@ -1,0 +1,659 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+  <file source-language="zh-Hans" target-language="en-US" datatype="plaintext" original="ng2.template">
+    <body>
+      <trans-unit id="layoutSkipToMain" datatype="html">
+        <source>跳转到主要内容</source>
+        <target>Skip to main content</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/layout/base-layout.ts</context>
+          <context context-type="linenumber">12,14</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="layoutPlateConsole" datatype="html">
+        <source>Plate 控制台</source>
+        <target>Plate Console</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/layout/base-layout.ts</context>
+          <context context-type="linenumber">30,31</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="layoutCopyright" datatype="html">
+        <source> 版权所有 © 2026 </source>
+        <target> Copyright © 2026 </target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/layout/base-layout.ts</context>
+          <context context-type="linenumber">32,33</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="headerUnreadCount" datatype="html">
+        <source>{VAR_PLURAL, plural, =0 {无未读} other {# 条未读}}</source>
+        <target>{VAR_PLURAL, plural, =0 {No unread} one {# unread} other {# unread}}</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/layout/layout-header.ts</context>
+          <context context-type="linenumber">259,261</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="localeSwitchLabel" datatype="html">
+        <source>切换语言</source>
+        <target>Switch language</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/layout/locale-switcher.ts</context>
+          <context context-type="linenumber">21,23</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="themeSwitcherLabel" datatype="html">
+        <source>切换主题</source>
+        <target>Switch theme</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/layout/theme-switcher.ts</context>
+          <context context-type="linenumber">18,20</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="settings.theme.springName" datatype="html">
+        <source>春</source>
+        <target>Spring</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/services/settings.service.ts</context>
+          <context context-type="linenumber">13</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="settings.theme.summerName" datatype="html">
+        <source>夏</source>
+        <target>Summer</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/services/settings.service.ts</context>
+          <context context-type="linenumber">22</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="settings.theme.autumnName" datatype="html">
+        <source>秋</source>
+        <target>Autumn</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/services/settings.service.ts</context>
+          <context context-type="linenumber">29</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="settings.theme.winterName" datatype="html">
+        <source>冬</source>
+        <target>Winter</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/services/settings.service.ts</context>
+          <context context-type="linenumber">36</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="settings.theme.springDescription" datatype="html">
+        <source>春 · 晨雾中的新生</source>
+        <target>Spring · new growth in morning mist</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/services/settings.service.ts</context>
+          <context context-type="linenumber">14</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="settings.theme.summerDescription" datatype="html">
+        <source>夏 · 晴空与海风</source>
+        <target>Summer · open sky and sea breeze</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/services/settings.service.ts</context>
+          <context context-type="linenumber">23</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="settings.theme.autumnDescription" datatype="html">
+        <source>秋 · 黄昏的丰收</source>
+        <target>Autumn · harvest at dusk</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/services/settings.service.ts</context>
+          <context context-type="linenumber">30</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="settings.theme.winterDescription" datatype="html">
+        <source>冬 · 落雪与静谧山峰</source>
+        <target>Winter · falling snow, quiet peaks</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/services/settings.service.ts</context>
+          <context context-type="linenumber">37</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="route.dashboard.welcome" datatype="html">
+        <source>欢迎</source>
+        <target>Welcome</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/pages/dashboard/dashboard.ts</context>
+          <context context-type="linenumber">14</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="error403" datatype="html">
+        <source>抱歉，您没有权限访问此页面</source>
+        <target>Sorry, you do not have permission to access this page</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/pages/error/error-page.ts</context>
+          <context context-type="linenumber">10</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="error404" datatype="html">
+        <source>抱歉，未找到您要访问的页面</source>
+        <target>Sorry, the page you were looking for was not found</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/pages/error/error-page.ts</context>
+          <context context-type="linenumber">12</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="error512" datatype="html">
+        <source>抱歉，您的请求已被服务器拦截</source>
+        <target>Sorry, your request was blocked by the server</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/pages/error/error-page.ts</context>
+          <context context-type="linenumber">14</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="error500" datatype="html">
+        <source>抱歉，服务器内部出现错误</source>
+        <target>Sorry, the server encountered an internal error</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/pages/error/error-page.ts</context>
+          <context context-type="linenumber">16</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="errorTitle" datatype="html">
+        <source>哎呀……您遇到了一个错误页面</source>
+        <target>Oops… You just found an error page</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/pages/error/error-page.ts</context>
+          <context context-type="linenumber">31,32</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="errorBackHome" datatype="html">
+        <source>返回首页</source>
+        <target>Take me home</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/pages/error/error-page.ts</context>
+          <context context-type="linenumber">53,55</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="route.error.403" datatype="html">
+        <source>403 · 无权访问</source>
+        <target>403 · Forbidden</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/pages/error/error.ts</context>
+          <context context-type="linenumber">7</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="route.error.404" datatype="html">
+        <source>404 · 页面不存在</source>
+        <target>404 · Not found</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/pages/error/error.ts</context>
+          <context context-type="linenumber">13</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="route.error.500" datatype="html">
+        <source>500 · 服务器错误</source>
+        <target>500 · Server error</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/pages/error/error.ts</context>
+          <context context-type="linenumber">19</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="route.error.512" datatype="html">
+        <source>请求被阻止</source>
+        <target>Request blocked</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/pages/error/error.ts</context>
+          <context context-type="linenumber">25</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="loginTitle" datatype="html">
+        <source>登录您的账户</source>
+        <target>Sign in to your account</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/pages/passport/login/login.html</context>
+          <context context-type="linenumber">28,29</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="loginFormLabel" datatype="html">
+        <source>登录表单</source>
+        <target>Login form</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/pages/passport/login/login.html</context>
+          <context context-type="linenumber">34</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="loginUsernameLabel" datatype="html">
+        <source>手机号或邮箱</source>
+        <target>Phone or email</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/pages/passport/login/login.html</context>
+          <context context-type="linenumber">58,60</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="loginUsernamePlaceholder" datatype="html">
+        <source>手机号或邮箱</source>
+        <target>Phone or email</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/pages/passport/login/login.html</context>
+          <context context-type="linenumber">65</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="loginForgotComingSoon" datatype="html">
+        <source>即将推出</source>
+        <target>Coming soon</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/pages/passport/login/login.html</context>
+          <context context-type="linenumber">92</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="loginForgotPassword" datatype="html">
+        <source>忘记密码？</source>
+        <target>Forgot password?</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/pages/passport/login/login.html</context>
+          <context context-type="linenumber">93,95</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="loginPasswordLabel" datatype="html">
+        <source>密码</source>
+        <target>Password</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/pages/passport/login/login.html</context>
+          <context context-type="linenumber">120,122</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="loginPasswordPlaceholder" datatype="html">
+        <source>密码</source>
+        <target>Password</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/pages/passport/login/login.html</context>
+          <context context-type="linenumber">127</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="loginSigningIn" datatype="html">
+        <source>登录中...</source>
+        <target>Signing in...</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/pages/passport/login/login.html</context>
+          <context context-type="linenumber">211,212</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="loginSignIn" datatype="html">
+        <source>登录</source>
+        <target>Sign in</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/pages/passport/login/login.html</context>
+          <context context-type="linenumber">213,215</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="loginOrDivider" datatype="html">
+        <source>或</source>
+        <target>or</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/pages/passport/login/login.html</context>
+          <context context-type="linenumber">220</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="loginGithubComingSoon" datatype="html">
+        <source>即将推出</source>
+        <target>Coming soon</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/pages/passport/login/login.html</context>
+          <context context-type="linenumber">229,230</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="loginGithubSignIn" datatype="html">
+        <source>使用 Github 登录</source>
+        <target>Sign in with Github</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/pages/passport/login/login.html</context>
+          <context context-type="linenumber">242,244</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="loginWechatComingSoon" datatype="html">
+        <source>即将推出</source>
+        <target>Coming soon</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/pages/passport/login/login.html</context>
+          <context context-type="linenumber">252,253</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="loginWechatSignIn" datatype="html">
+        <source>使用 WeChat 登录</source>
+        <target>Sign in with WeChat</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/pages/passport/login/login.html</context>
+          <context context-type="linenumber">268,270</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="loginNoAccount" datatype="html">
+        <source>还没有账户？ </source>
+        <target>Don't have an account yet? </target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/pages/passport/login/login.html</context>
+          <context context-type="linenumber">275,277</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="loginSignupComingSoon" datatype="html">
+        <source>即将推出</source>
+        <target>Coming soon</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/pages/passport/login/login.html</context>
+          <context context-type="linenumber">282</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="loginSignUp" datatype="html">
+        <source>立即注册</source>
+        <target>Sign up now</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/pages/passport/login/login.html</context>
+          <context context-type="linenumber">284,285</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="login.usernameRequired" datatype="html">
+        <source>请输入用户名</source>
+        <target>Please enter username</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/pages/passport/login/login.ts</context>
+          <context context-type="linenumber">34</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="login.usernameMinLength" datatype="html">
+        <source>用户名至少 5 个字符</source>
+        <target>Username must be at least 5 characters</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/pages/passport/login/login.ts</context>
+          <context context-type="linenumber">35</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="login.usernameMaxLength" datatype="html">
+        <source>用户名不能超过 64 个字符</source>
+        <target>Username cannot exceed 64 characters</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/pages/passport/login/login.ts</context>
+          <context context-type="linenumber">36</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="login.passwordRequired" datatype="html">
+        <source>请输入密码</source>
+        <target>Please enter password</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/pages/passport/login/login.ts</context>
+          <context context-type="linenumber">37</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="login.passwordMinLength" datatype="html">
+        <source>密码至少 6 个字符</source>
+        <target>Password must be at least 6 characters</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/pages/passport/login/login.ts</context>
+          <context context-type="linenumber">38</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="login.passwordMaxLength" datatype="html">
+        <source>密码不能超过 32 个字符</source>
+        <target>Password cannot exceed 32 characters</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/pages/passport/login/login.ts</context>
+          <context context-type="linenumber">39</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="login.invalidInput" datatype="html">
+        <source>输入无效</source>
+        <target>Invalid input</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/pages/passport/login/login.ts</context>
+          <context context-type="linenumber">63</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="login.hidePassword" datatype="html">
+        <source>隐藏密码</source>
+        <target>Hide password</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/pages/passport/login/login.ts</context>
+          <context context-type="linenumber">69</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="login.showPassword" datatype="html">
+        <source>显示密码</source>
+        <target>Show password</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/pages/passport/login/login.ts</context>
+          <context context-type="linenumber">70</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="login.missingToken" datatype="html">
+        <source>登录响应缺少令牌，请联系管理员</source>
+        <target>Login response is missing token, please contact the administrator</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/pages/passport/login/login.ts</context>
+          <context context-type="linenumber">100</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="login.unexpectedError" datatype="html">
+        <source>登录失败，请稍后重试</source>
+        <target>Login failed, please try again later</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/pages/passport/login/login.ts</context>
+          <context context-type="linenumber">118</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="login.welcome" datatype="html">
+        <source>登录成功，欢迎 <x id="PH" equiv-text="name"/>！</source>
+        <target>Login successful, welcome <x id="PH" equiv-text="name"/>!</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/pages/passport/login/login.ts</context>
+          <context context-type="linenumber">152</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="login.networkError" datatype="html">
+        <source>无法连接服务器，请检查网络后重试</source>
+        <target>Cannot connect to the server, please check your network and try again</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/pages/passport/login/login.ts</context>
+          <context context-type="linenumber">168</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="login.badCredentials" datatype="html">
+        <source>用户名或密码错误，请重试</source>
+        <target>Username or password is incorrect, please try again</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/pages/passport/login/login.ts</context>
+          <context context-type="linenumber">170</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="login.tooManyAttempts" datatype="html">
+        <source>尝试次数过多，请稍后再试</source>
+        <target>Too many attempts, please try again later</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/pages/passport/login/login.ts</context>
+          <context context-type="linenumber">172</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="login.serviceUnavailable" datatype="html">
+        <source>服务暂时不可用，请稍后再试</source>
+        <target>Service temporarily unavailable, please try again later</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/pages/passport/login/login.ts</context>
+          <context context-type="linenumber">174</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="login.loginFailed" datatype="html">
+        <source>登录失败，请检查用户名和密码</source>
+        <target>Login failed, please check your username and password</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/pages/passport/login/login.ts</context>
+          <context context-type="linenumber">175</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="route.passport.lock" datatype="html">
+        <source>锁屏</source>
+        <target>Lock screen</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/pages/passport/passport.ts</context>
+          <context context-type="linenumber">10</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="route.passport.login" datatype="html">
+        <source>登录</source>
+        <target>Sign in</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/pages/passport/passport.ts</context>
+          <context context-type="linenumber">15</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="route.platform" datatype="html">
+        <source>平台管理</source>
+        <target>Platform management</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/pages/platform/platform.ts</context>
+          <context context-type="linenumber">10</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="route.platform.welcome" datatype="html">
+        <source>平台概览</source>
+        <target>Platform overview</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/pages/platform/platform.ts</context>
+          <context context-type="linenumber">15</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="route.platform.users" datatype="html">
+        <source>用户管理</source>
+        <target>User management</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/pages/platform/platform.ts</context>
+          <context context-type="linenumber">20</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="route.platform.tenant" datatype="html">
+        <source>租户管理</source>
+        <target>Tenant management</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/pages/platform/platform.ts</context>
+          <context context-type="linenumber">25</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="route.platform.roles" datatype="html">
+        <source>角色管理</source>
+        <target>Role management</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/pages/platform/platform.ts</context>
+          <context context-type="linenumber">30</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="route.platform.menus" datatype="html">
+        <source>菜单管理</source>
+        <target>Menu management</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/pages/platform/platform.ts</context>
+          <context context-type="linenumber">35</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="loginArtSub" datatype="html">
+        <source>Plate 多租户管理平台 —— 账号、权限、组织与数据，一处贯通。</source>
+        <target>Plate multi-tenant platform — accounts, permissions, orgs and data in one place.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/pages/passport/login/login.html</context>
+          <context context-type="linenumber">22,24</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="loginArtFoot" datatype="html">
+        <source>© 2026 Plate Platform</source>
+        <target>© 2026 Plate Platform</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/pages/passport/login/login.html</context>
+          <context context-type="linenumber">27,27</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="loginSeasonSpringLabel" datatype="html">
+        <source>春 · 新芽</source>
+        <target>Spring · new shoots</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/pages/passport/login/login.ts</context>
+          <context context-type="linenumber">40</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="loginSeasonSpringHeadline" datatype="html">
+        <source>把新一季的打算，种在这里</source>
+        <target>Plant the plans of a new season here</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/pages/passport/login/login.ts</context>
+          <context context-type="linenumber">41</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="loginSeasonSummerLabel" datatype="html">
+        <source>夏 · 长日</source>
+        <target>Summer · long days</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/pages/passport/login/login.ts</context>
+          <context context-type="linenumber">44</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="loginSeasonSummerHeadline" datatype="html">
+        <source>长日当空，进度不歇</source>
+        <target>Long days overhead, steady progress below</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/pages/passport/login/login.ts</context>
+          <context context-type="linenumber">45</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="loginSeasonAutumnLabel" datatype="html">
+        <source>秋 · 丰收</source>
+        <target>Autumn · harvest</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/pages/passport/login/login.ts</context>
+          <context context-type="linenumber">48</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="loginSeasonAutumnHeadline" datatype="html">
+        <source>一年的收成，此刻可见</source>
+        <target>A year of harvest, now in view</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/pages/passport/login/login.ts</context>
+          <context context-type="linenumber">49</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="loginSeasonWinterLabel" datatype="html">
+        <source>冬 · 静雪</source>
+        <target>Winter · quiet snow</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/pages/passport/login/login.ts</context>
+          <context context-type="linenumber">52</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="loginSeasonWinterHeadline" datatype="html">
+        <source>沉静蓄力，静候春来</source>
+        <target>Gather quietly, and wait for spring</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/pages/passport/login/login.ts</context>
+          <context context-type="linenumber">53</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="pagination.summary" datatype="html">
+        <source> 显示第 <x id="INTERPOLATION" equiv-text="{{ start() }}"/> 至 <x id="INTERPOLATION_1" equiv-text="{{ end() }}"/> 条，共 <x id="INTERPOLATION_2" equiv-text="{{ totalElements() }}"/> 条 </source>
+        <target> Showing <x id="INTERPOLATION" equiv-text="{{ start() }}"/> to <x id="INTERPOLATION_1" equiv-text="{{ end() }}"/> of <x id="INTERPOLATION_2" equiv-text="{{ totalElements() }}"/> entries </target>
+      </trans-unit>
+      <trans-unit id="pagination.sizeLabel" datatype="html">
+        <source>每页条数</source>
+        <target>Items per page</target>
+      </trans-unit>
+      <trans-unit id="pagination.sizeOption" datatype="html">
+        <source>每页 <x id="INTERPOLATION" equiv-text="{{ s }}"/> 条</source>
+        <target><x id="INTERPOLATION" equiv-text="{{ s }}"/> per page</target>
+      </trans-unit>
+      <trans-unit id="pagination.navLabel" datatype="html">
+        <source>分页</source>
+        <target>Pagination</target>
+      </trans-unit>
+      <trans-unit id="pagination.previous" datatype="html">
+        <source>上一页</source>
+        <target>Previous</target>
+      </trans-unit>
+      <trans-unit id="pagination.next" datatype="html">
+        <source>下一页</source>
+        <target>Next</target>
+      </trans-unit>
+      <trans-unit id="pagination.pageLabel" datatype="html">
+        <source>第 <x id="PAGE" equiv-text="page"/> 页</source>
+        <target>Page <x id="PAGE" equiv-text="page"/></target>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

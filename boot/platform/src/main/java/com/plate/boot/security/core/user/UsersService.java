@@ -12,6 +12,7 @@ import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -91,7 +92,7 @@ public class UsersService {
     public Mono<@NonNull User> add(UserReq request) {
         return this.usersRepository.existsByUsernameIgnoreCase(request.getUsername()).flatMap(exists -> {
             if (exists) {
-                return Mono.error(RestServerException.withMsg("User already exists",
+                return Mono.error(RestServerException.withStatus(HttpStatus.CONFLICT, "User already exists",
                         new UsernameNotFoundException("User by username [" + request.getUsername() + "] already exists")));
             }
             return this.operate(request);
@@ -114,7 +115,7 @@ public class UsersService {
     @Transactional(rollbackFor = Exception.class)
     public Mono<@NonNull User> modify(UserReq request) {
         return this.usersRepository.findByUsername(request.getUsername())
-                .switchIfEmpty(Mono.error(RestServerException.withMsg("User not found",
+                .switchIfEmpty(Mono.error(RestServerException.withStatus(HttpStatus.NOT_FOUND, "User not found",
                         new UsernameNotFoundException("User by username [" + request.getUsername() + "] not found!"))))
                 .flatMap(user -> {
                     request.setId(user.getId());
@@ -177,19 +178,17 @@ public class UsersService {
      * @return A Mono emitting the saved User entity after the operation completes successfully.
      * If the user is not found during update, a Mono error with RestServerException is returned.
      */
-    @CacheEvict(cacheNames = "users", allEntries = true)
-    @Transactional(rollbackFor = Exception.class)
     public Mono<@NonNull User> save(User user) {
         if (user.isNew()) {
             return this.usersRepository.save(user)
                     .doOnNext(res -> ContextUtils.eventPublisher(UserEvent.insert(res)));
         } else {
             if (user.getId() == null) {
-                return Mono.error(RestServerException.withMsg("Id must not be null!",
+                return Mono.error(RestServerException.withStatus(HttpStatus.BAD_REQUEST, "Id must not be null!",
                         new IllegalArgumentException("User ID must not be null for existing entities")));
             }
             return this.usersRepository.findById(user.getId()).switchIfEmpty(
-                            Mono.error(RestServerException.withMsg("Id must not be null!",
+                            Mono.error(RestServerException.withStatus(HttpStatus.NOT_FOUND, "User not found",
                                     new IllegalArgumentException("User not found with ID: " + user.getId()))))
                     .flatMap(old -> {
                         user.setPassword(old.getPassword());

@@ -1,10 +1,13 @@
 package com.plate.boot.relational.logger;
 
-import com.plate.boot.commons.base.AbstractCache;
 import com.plate.boot.commons.query.QueryFragment;
 import com.plate.boot.commons.utils.BeanUtils;
+import com.plate.boot.commons.utils.DatabaseUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
+import org.springframework.cache.annotation.CacheConfig;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.context.event.EventListener;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -23,7 +26,8 @@ import java.time.LocalDateTime;
 @Log4j2
 @Service
 @RequiredArgsConstructor
-public class LoggersService extends AbstractCache {
+@CacheConfig(cacheNames = "loggers")
+public class LoggersService {
 
     private final LoggersRepository loggersRepository;
 
@@ -34,10 +38,11 @@ public class LoggersService extends AbstractCache {
      * @param pageable Pagination details defining how the results should be sliced.
      * @return A Flux of Logger objects matching the search criteria, respecting the specified pagination.
      */
+    @Cacheable(key = "T(com.plate.boot.commons.utils.BeanUtils).cacheKey(#request,#pageable) + ':data'",
+            unless = "#result == null || #result.isEmpty()")
     public Flux<LoggerRes> search(LoggerReq request, Pageable pageable) {
         QueryFragment queryFragment = request.query().pageable(pageable);
-        var cacheKey = BeanUtils.cacheKey(request, pageable);
-        return this.queryWithCache(cacheKey, queryFragment.querySql(), queryFragment, LoggerRes.class);
+        return DatabaseUtils.query(queryFragment.querySql(), queryFragment, LoggerRes.class);
     }
 
     /**
@@ -49,10 +54,11 @@ public class LoggersService extends AbstractCache {
      * respecting the specified pagination and sorted accordingly. The {@link Page} includes both content and
      * metadata such as total elements, page number, and page size.
      */
+    @Cacheable(key = "T(com.plate.boot.commons.utils.BeanUtils).cacheKey(#request,#pageable) + ':page'", sync = true)
     public Mono<Page<LoggerRes>> page(LoggerReq request, Pageable pageable) {
         var searchMono = this.search(request, pageable).collectList();
         QueryFragment queryFragment = request.query();
-        var countMono = this.countWithCache(BeanUtils.cacheKey(request), queryFragment.countSql(), queryFragment);
+        var countMono = DatabaseUtils.count(queryFragment.countSql(), queryFragment);
         return searchMono.zipWith(countMono)
                 .map(tuple2 -> new PageImpl<>(tuple2.getT1(), pageable, tuple2.getT2()));
     }
@@ -65,13 +71,14 @@ public class LoggersService extends AbstractCache {
      * @param request The {@link LoggerReq} containing details necessary to create or update a {@link Logger} entity.
      * @return A {@link Mono} emitting the saved {@link Logger} entity upon successful completion of the save operation.
      */
+    @CacheEvict(allEntries = true)
     public Mono<Logger> operate(LoggerReq request) {
         var loggerMono = this.loggersRepository.findByCode(request.getCode()).defaultIfEmpty(request.toLogger());
         loggerMono = loggerMono.flatMap(data -> {
             BeanUtils.copyProperties(request, data);
             return this.save(data);
         });
-        return loggerMono.doAfterTerminate(() -> this.cache.clear());
+        return loggerMono;
     }
 
     /**
@@ -89,7 +96,6 @@ public class LoggersService extends AbstractCache {
         if (logger.isNew()) {
             return this.loggersRepository.save(logger);
         } else {
-            assert logger.getId() != null;
             return this.loggersRepository.findById(logger.getId()).flatMap(old -> {
                 logger.setCreatedAt(old.getCreatedAt());
                 return this.loggersRepository.save(logger);
@@ -107,7 +113,8 @@ public class LoggersService extends AbstractCache {
     @Scheduled(cron = "0 0 1 * * ?")
     public void clearLoggers() {
         this.loggersRepository.deleteByCreatedAtBefore(LocalDateTime.now().minusYears(1))
-                .subscribe(res -> log.info("CLEAN UP EXPIRED LOGS: {}", res));
+                .subscribe(res -> log.info("CLEAN UP EXPIRED LOGS: {}", res),
+                        throwable -> log.error("Failed to clean up expired logs", throwable));
     }
 
     /**
@@ -125,8 +132,9 @@ public class LoggersService extends AbstractCache {
         if (event.getKind() == LoggerEvent.Kind.INSERT) {
             var logger = event.getEntity();
             this.operate(logger).subscribe(res ->
-                    log.debug("{}Client request log save result. log code: {}, id: {}",
-                            res.getPrefix(), res.getCode(), res.getId()));
+                            log.debug("{}Client request log save result. log code: {}, id: {}",
+                                    res.getPrefix(), res.getCode(), res.getId()),
+                    throwable -> log.error("Failed to save client request log", throwable));
         }
     }
 }

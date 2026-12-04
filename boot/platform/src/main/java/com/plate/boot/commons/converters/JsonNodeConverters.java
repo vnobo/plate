@@ -1,8 +1,8 @@
 package com.plate.boot.commons.converters;
 
+import com.plate.boot.commons.base.MethodType;
 import com.plate.boot.commons.exception.JsonException;
 import com.plate.boot.commons.utils.ContextUtils;
-import com.plate.boot.relational.MethodType;
 import io.r2dbc.postgresql.codec.Json;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.beans.factory.InitializingBean;
@@ -14,13 +14,11 @@ import org.springframework.stereotype.Component;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 
-import java.io.IOException;
-
 /**
  * Configuration class that registers custom R2DBC/Spring Data converters within the Spring context.
  * It registers converters between Jackson's {@link JsonNode} and the R2DBC {@link Json} type
  * ({@link JsonToNodeWriteConverter} for the write direction, {@link JsonToNodeReadConverter} for the
- * read direction), as well as converters between {@link com.plate.boot.relational.MethodType} and its
+ * read direction), as well as converters between {@link MethodType} and its
  * {@code String} representation ({@link MethodTypeReadConverter}, {@link MethodTypeWriteConverter}).
  */
 @Log4j2

@@ -1,9 +1,7 @@
 package com.plate.boot.commons.exception;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.core.MethodParameter;
-
-import java.lang.reflect.Method;
+import org.springframework.http.HttpStatus;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -15,72 +13,45 @@ class RestServerExceptionTest {
 
     private final Throwable cause = new IllegalStateException("root cause");
 
-    /**
-     * A non-null {@link MethodParameter} so the Spring {@code ServerErrorException} base
-     * constructor does not NPE (it dereferences the parameter internally).
-     */
-    private static final MethodParameter SAMPLE_PARAMETER;
-
-    static {
-        try {
-            SAMPLE_PARAMETER = new MethodParameter(
-                    RestServerExceptionTest.class.getDeclaredMethod("sample", String.class), 0);
-        } catch (NoSuchMethodException e) {
-            throw new ExceptionInInitializerError(e);
-        }
-    }
-
-    @SuppressWarnings("unused")
-    void sample(String param) {
-    }
-
     @Test
-    void constructorWithReasonAndCauseStoresMessageAndCause() {
+    void constructorWithReasonAndCauseDefaultsToInternalServerError() {
         RestServerException ex = new RestServerException("boom", cause);
 
         assertThat(ex.getReason()).isEqualTo("boom");
+        assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
         assertThat(ex.getCause()).isSameAs(cause);
     }
 
     @Test
-    void constructorWithHandlerMethodAndCauseDoesNotThrow() {
-        Method method = RestServerExceptionTest.class.getDeclaredMethods()[0];
-        RestServerException ex = new RestServerException("handler boom", method, cause);
-
-        assertThat(ex.getReason()).isEqualTo("handler boom");
-        assertThat(ex.getCause()).isSameAs(cause);
-    }
-
-    @Test
-    void constructorWithMethodParameterAndCauseDoesNotThrow() {
-        RestServerException ex = new RestServerException("param boom", SAMPLE_PARAMETER, cause);
-
-        assertThat(ex.getReason()).isEqualTo("param boom");
-        assertThat(ex.getCause()).isSameAs(cause);
-    }
-
-    @Test
-    void withMsgStoresReasonAndIsARestServerException() {
+    void withMsgDefaultsToInternalServerError() {
         RestServerException ex = RestServerException.withMsg("with-msg", cause);
 
         assertThat(ex).isInstanceOf(RestServerException.class);
         assertThat(ex.getReason()).isEqualTo("with-msg");
+        assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
         assertThat(ex.getCause()).isSameAs(cause);
     }
 
     @Test
-    void withMsgWithHandlerMethodReturnsInstance() {
-        Method method = RestServerExceptionTest.class.getDeclaredMethods()[0];
-        RestServerException ex = RestServerException.withMsg("m", method, cause);
+    void withStatusKeepsTheStatusCodeAndReason() {
+        RestServerException ex = RestServerException.withStatus(HttpStatus.CONFLICT, "already exists", cause);
 
-        assertThat(ex.getReason()).isEqualTo("m");
+        assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(ex.getReason()).isEqualTo("already exists");
+        assertThat(ex.getBody().getStatus()).isEqualTo(HttpStatus.CONFLICT.value());
+        assertThat(ex.getBody().getTitle()).isEqualTo("already exists");
     }
 
     @Test
-    void withMsgWithMethodParameterReturnsInstance() {
-        RestServerException ex = RestServerException.withMsg("p", SAMPLE_PARAMETER, cause);
+    void withMsgAndWithStatusAcceptNullCause() {
+        RestServerException fromMsg = RestServerException.withMsg("no cause", null);
+        RestServerException fromStatus = RestServerException.withStatus(HttpStatus.BAD_REQUEST, "bad input", null);
 
-        assertThat(ex.getReason()).isEqualTo("p");
+        assertThat(fromMsg.getReason()).isEqualTo("no cause");
+        assertThat(fromMsg.getCause()).isNull();
+        assertThat(fromStatus.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(fromStatus.getReason()).isEqualTo("bad input");
+        assertThat(fromStatus.getCause()).isNull();
     }
 
     @Test

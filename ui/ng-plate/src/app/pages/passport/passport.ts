@@ -1,6 +1,4 @@
 import { Routes } from '@angular/router';
-import { Login } from './login/login';
-import { AuthLock } from './auth-lock/auth-lock';
 
 export const PASSPORT_ROUTES: Routes = [
   {
@@ -8,13 +6,13 @@ export const PASSPORT_ROUTES: Routes = [
     children: [
       {
         path: 'lock',
-        component: AuthLock,
-        title: '锁屏',
+        loadComponent: () => import('./auth-lock/auth-lock').then((m) => m.AuthLock),
+        title: $localize`:@@route.passport.lock:锁屏`,
       },
       {
         path: 'login',
-        component: Login,
-        title: '登录',
+        loadComponent: () => import('./login/login').then((m) => m.Login),
+        title: $localize`:@@route.passport.login:登录`,
       },
       {
         path: '',

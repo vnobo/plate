@@ -1,6 +1,6 @@
 declare var tabler: any;
 
-declare module '@plate/types' {
+declare module '@app/types' {
   export interface UserAuditor {
     code: string;
     username: string | null;

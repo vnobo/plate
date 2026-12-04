@@ -1,6 +1,6 @@
 package com.plate.boot.commons.converters;
 
-import com.plate.boot.security.core.UserAuditor;
+import com.plate.boot.commons.base.UserAuditor;
 import org.junit.jupiter.api.Test;
 
 import java.util.UUID;

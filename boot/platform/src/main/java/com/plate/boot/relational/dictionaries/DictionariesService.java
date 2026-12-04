@@ -1,17 +1,20 @@
 package com.plate.boot.relational.dictionaries;
 
-import com.plate.boot.commons.base.AbstractCache;
 import com.plate.boot.commons.exception.RestServerException;
 import com.plate.boot.commons.utils.BeanUtils;
 import com.plate.boot.commons.utils.ContextUtils;
+import com.plate.boot.commons.utils.DatabaseUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
+import org.springframework.cache.annotation.CacheConfig;
 import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.relational.core.query.Query;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import reactor.core.publisher.Flux;
@@ -35,7 +38,8 @@ import reactor.core.publisher.Mono;
 @Log4j2
 @Service
 @RequiredArgsConstructor
-public class DictionariesService extends AbstractCache {
+@CacheConfig(cacheNames = "dictionaries")
+public class DictionariesService {
 
     private final DictionariesRepository dictionariesRepository;
 
@@ -47,10 +51,11 @@ public class DictionariesService extends AbstractCache {
      * @param pageable Pagination information
      * @return A Flux of matching dictionaries
      */
+    @Cacheable(key = "T(com.plate.boot.commons.utils.BeanUtils).cacheKey(#request,#pageable) + ':data'",
+            unless = "#result == null || #result.isEmpty()")
     public Flux<Dictionary> search(DictionaryReq request, Pageable pageable) {
-        var cacheKey = BeanUtils.cacheKey(request, pageable);
         Query query = Query.query(request.toCriteria()).with(pageable).sort(Sort.by("sortNo").ascending());
-        return this.queryWithCache(cacheKey, query, Dictionary.class);
+        return DatabaseUtils.query(query, Dictionary.class);
     }
 
     /**
@@ -60,10 +65,11 @@ public class DictionariesService extends AbstractCache {
      * @param pageable Pagination information
      * @return A Mono emitting a Page of dictionaries
      */
+    @Cacheable(key = "T(com.plate.boot.commons.utils.BeanUtils).cacheKey(#request,#pageable) + ':page'", sync = true)
     public Mono<Page<Dictionary>> page(DictionaryReq request, Pageable pageable) {
         var searchMono = this.search(request, pageable).collectList();
         Query query = Query.query(request.toCriteria());
-        var countMono = super.countWithCache(BeanUtils.cacheKey(request), query, Dictionary.class);
+        var countMono = DatabaseUtils.count(query, Dictionary.class);
         return searchMono.zipWith(countMono)
                 .map(tuple2 -> new PageImpl<>(tuple2.getT1(), pageable, tuple2.getT2()));
     }
@@ -76,10 +82,10 @@ public class DictionariesService extends AbstractCache {
      * @param dictType   The dictionary type
      * @return A Flux of dictionaries ordered by sortNo
      */
+    @Cacheable(key = "'dict:type:' + #tenantCode + ':' + #dictType",
+            unless = "#result == null || #result.isEmpty()")
     public Flux<Dictionary> findByType(java.util.UUID tenantCode, String dictType) {
-        String cacheKey = "dict:type:" + tenantCode + ":" + dictType;
-        return this.queryWithCache(cacheKey, 
-            this.dictionariesRepository.findByTenantCodeAndDictTypeOrderBySortNoAsc(tenantCode, dictType));
+        return this.dictionariesRepository.findByTenantCodeAndDictTypeOrderBySortNoAsc(tenantCode, dictType);
     }
 
     /**
@@ -90,11 +96,11 @@ public class DictionariesService extends AbstractCache {
      * @param dictType   The dictionary type
      * @return A Flux of enabled dictionaries ordered by sortNo
      */
+    @Cacheable(key = "'dict:type:enabled:' + #tenantCode + ':' + #dictType",
+            unless = "#result == null || #result.isEmpty()")
     public Flux<Dictionary> findEnabledByType(java.util.UUID tenantCode, String dictType) {
-        String cacheKey = "dict:type:enabled:" + tenantCode + ":" + dictType;
-        return this.queryWithCache(cacheKey,
-            this.dictionariesRepository.findByTenantCodeAndDictTypeAndEnabledOrderBySortNoAsc(
-                tenantCode, dictType, true));
+        return this.dictionariesRepository.findByTenantCodeAndDictTypeAndEnabledOrderBySortNoAsc(
+                tenantCode, dictType, true);
     }
 
     /**
@@ -104,10 +110,10 @@ public class DictionariesService extends AbstractCache {
      * @param pcode The parent dictionary code
      * @return A Flux of child dictionaries
      */
+    @Cacheable(key = "'dict:children:' + #pcode",
+            unless = "#result == null || #result.isEmpty()")
     public Flux<Dictionary> findChildren(java.util.UUID pcode) {
-        String cacheKey = "dict:children:" + pcode;
-        return this.queryWithCache(cacheKey,
-            this.dictionariesRepository.findByPcodeOrderBySortNoAsc(pcode));
+        return this.dictionariesRepository.findByPcodeOrderBySortNoAsc(pcode);
     }
 
     /**
@@ -117,7 +123,7 @@ public class DictionariesService extends AbstractCache {
      * @param request The dictionary creation request
      * @return A Mono emitting the created dictionary
      */
-    @CacheEvict(cacheNames = "dictionaries", allEntries = true)
+    @CacheEvict(allEntries = true)
     @Transactional(rollbackFor = Exception.class)
     public Mono<Dictionary> add(DictionaryReq request) {
         log.debug("Dictionary add request: {}", request);
@@ -125,9 +131,9 @@ public class DictionariesService extends AbstractCache {
         var existsMono = this.dictionariesRepository.findByTenantCodeAndDictTypeAndDictKey(
             request.getTenantCode(), request.getDictType(), request.getDictKey());
         
-        existsMono = existsMono.flatMap(_ -> Mono.error(RestServerException.withMsg(
+        existsMono = existsMono.flatMap(_ -> Mono.error(RestServerException.withStatus(HttpStatus.CONFLICT,
             "Dictionary [" + request.getDictType() + ":" + request.getDictKey() + "] already exists",
-            new IllegalArgumentException("Duplicate dictionary entry with type: " + request.getDictType() 
+            new IllegalArgumentException("Duplicate dictionary entry with type: " + request.getDictType()
                 + ", key: " + request.getDictKey()))));
         
         return existsMono.switchIfEmpty(Mono.defer(() -> this.operate(request)));
@@ -140,13 +146,13 @@ public class DictionariesService extends AbstractCache {
      * @param request The dictionary modification request
      * @return A Mono emitting the updated dictionary
      */
-    @CacheEvict(cacheNames = "dictionaries", allEntries = true)
+    @CacheEvict(allEntries = true)
     @Transactional(rollbackFor = Exception.class)
     public Mono<Dictionary> modify(DictionaryReq request) {
         log.debug("Dictionary modify request: {}", request);
         
         var oldDictMono = this.dictionariesRepository.findByCode(request.getCode())
-            .switchIfEmpty(Mono.error(RestServerException.withMsg(
+            .switchIfEmpty(Mono.error(RestServerException.withStatus(HttpStatus.NOT_FOUND,
                 "Dictionary [" + request.getCode() + "] not found",
                 new IllegalArgumentException("Dictionary does not exist with code: " + request.getCode()))));
         
@@ -163,19 +169,19 @@ public class DictionariesService extends AbstractCache {
      * @param request The dictionary request
      * @return A Mono emitting the saved dictionary
      */
+    @CacheEvict(allEntries = true)
     public Mono<Dictionary> operate(DictionaryReq request) {
         log.debug("Dictionary operate request: {}", request);
-        
+
         return this.dictionariesRepository.findByCode(request.getCode())
             .switchIfEmpty(Mono.defer(() -> this.dictionariesRepository
-                .findByTenantCodeAndDictTypeAndDictKey(request.getTenantCode(), 
+                .findByTenantCodeAndDictTypeAndDictKey(request.getTenantCode(),
                     request.getDictType(), request.getDictKey())))
             .defaultIfEmpty(request.toDictionary())
             .flatMap(dictionary -> {
                 BeanUtils.copyProperties(request, dictionary, true);
                 return this.save(dictionary);
-            })
-            .doAfterTerminate(() -> this.cache.clear());
+            });
     }
 
     /**
@@ -190,7 +196,6 @@ public class DictionariesService extends AbstractCache {
             return this.dictionariesRepository.save(dictionary)
                 .doOnNext(res -> ContextUtils.eventPublisher(DictionaryEvent.insert(res)));
         } else {
-            assert dictionary.getId() != null;
             return this.dictionariesRepository.findById(dictionary.getId()).flatMap(old -> {
                 dictionary.setCode(old.getCode());
                 dictionary.setCreatedAt(old.getCreatedAt());
@@ -206,14 +211,13 @@ public class DictionariesService extends AbstractCache {
      * @param request The dictionary delete request containing the code
      * @return A Mono indicating completion
      */
-    @CacheEvict(cacheNames = "dictionaries", allEntries = true)
+    @CacheEvict(allEntries = true)
     @Transactional(rollbackFor = Exception.class)
     public Mono<Void> delete(DictionaryReq request) {
         log.warn("Delete dictionary request: {}", request);
-        
+
         return this.dictionariesRepository.findByCode(request.getCode())
             .doOnNext(res -> ContextUtils.eventPublisher(DictionaryEvent.delete(res)))
-            .flatMap(this.dictionariesRepository::delete)
-            .doAfterTerminate(() -> this.cache.clear());
+            .flatMap(this.dictionariesRepository::delete);
     }
 }

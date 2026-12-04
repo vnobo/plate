@@ -1,10 +1,20 @@
 # AGENTS.md — Backend (boot/)
 
-This file provides backend (Java) guidance for AI agents (Claude Code and others). See the root `AGENTS.md` / `CLAUDE.md` for monorepo overview, frontend, and CI/CD. The mandatory Java coding standards are in the Coding Standards section below.
+This is the nearest guide for backend (Java) work under `boot/` — read it alongside the root [
+`AGENTS.md`](../AGENTS.md). **Division of responsibility** (kept deliberately non-overlapping to avoid drift):
+
+- **Root `AGENTS.md`**: shared/authoritative rules — §0 coding standards (Java + TypeScript), §1 dev commands,
+  §3 architecture, §5 dependency rules, §6 data model, §7 API contract, §11 security, §12 commit/PR.
+- **This file**: backend-only detail — Gradle module layout, package structure, entity/SQL/cache/security specifics,
+  and backend-only additions to the coding standards.
+
+`AGENTS.md` is the cross-agent source of truth (no root/backend `CLAUDE.md` exists). Where the two files overlap,
+the root file wins for shared rules; this file only adds backend-specific information.
 
 ## Project Overview
 
-Single Gradle multi-module build: root project `plate` with one submodule `platform`. Group ID `com.alex.plate`, version `4.1.0`. Spring Boot 4.1 / WebFlux / R2DBC / Redis, Java 25 with virtual threads.
+Single Gradle multi-module build: root project `plate` with one submodule `platform`. Group ID `com.alex.plate`, version
+`4.2.0`. Spring Boot 4.2.0 / WebFlux / R2DBC / Redis, Java 25 with virtual threads.
 
 ## Common Commands
 
@@ -27,8 +37,8 @@ All commands run from `boot/` directory:
 
 ### Tech Stack
 
-- **Framework**: Spring Boot 4.1.0, Spring WebFlux (reactive, non-blocking on Netty)
-- **Database**: PostgreSQL via R2DBC (reactive), Flyway migrations (V1.0.0–V1.0.6)
+- **Framework**: Spring Boot 4.2.0, Spring WebFlux (reactive, non-blocking on Netty)
+- **Database**: PostgreSQL via R2DBC (reactive), Flyway migrations (V1.0.0–V1.0.5)
 - **Cache/Session**: Redis (cache prefix `plate:caches:`, 10min TTL; session 8h timeout)
 - **Security**: Spring Security (session-based, `@PreAuthorize`), GitHub OAuth2, CSRF cookie tokens
 - **Java**: 25 with virtual threads (`spring.threads.virtual.enabled: true`)
@@ -40,24 +50,31 @@ All commands run from `boot/` directory:
 
 ```
 com.plate.boot/
-├── config/            # SecurityConfiguration, WebConfiguration, R2dbcConfiguration, RedisConfiguration, SessionConfiguration
-├── commons/
-│   ├── base/          # AbstractEntity<T>, AbstractCache, AbstractEvent, BaseEntity<T>, BaseView
+├── config/            # WebConfiguration, R2dbcConfiguration, RedisConfiguration, SessionConfiguration
+├── commons/           # OPEN shared kernel; never imports security/relational
+│   ├── base/          # AbstractEntity<T>, AbstractEvent, BaseEntity<T>, BaseView,
+│   │                  # UserAuditor, AuthenticatedUser, AuditorProvider, HttpHeadersConstants
 │   ├── query/         # QueryFragment (fluent SQL builder), QueryHelper, QueryJsonHelper
 │   ├── utils/         # ContextUtils (global helpers), DatabaseUtils, BeanUtils
 │   ├── converters/    # R2DBC type converters (JsonNode, UserAuditor, CustomTypes)
 │   └── exception/     # RestServerException, QueryException, JsonException, JsonPointerException
-├── relational/        # Non-security domain: dictionaries/, logger/, menus/
+├── relational/        # Business data: dictionaries/, logger/, menus/ (menus = @NamedInterface)
 │   └── LoggerFilter   # WebFilter for audit logging on non-safe HTTP methods
-└── security/          # Auth domain: SecurityManager, captcha/, oauth2/, core/ (user/, group/, tenant/)
+└── security/          # Auth domain: SecurityManager, SecurityConfiguration, captcha/, oauth2/,
+                       # core/ (user/, group/, tenant/)
 ```
+
+Spring Modulith 2.2.0 modules are declared in `package-info.java`; the arrangement is enforced by
+`ModulithArchitectureTests` (`ApplicationModules.verify()`). See root `AGENTS.md` §5 for the
+`allowedDependencies` contract. Keep `SecurityConfiguration` in the security module and shared
+contracts in commons — never reintroduce a `commons → security` import.
 
 ### Request Pipeline
 
 1. Netty (HTTP/2, port 8080) → `LoggerFilter` (audit logging for non-safe methods)
 2. Spring Security: session from Redis-backed WebSession, CSRF cookie validation, `@PreAuthorize`
 3. `WebConfiguration` routes by path prefix: `/rel/**` → `com.plate.boot.relational`, `/sec/**` → `com.plate.boot.security` (prefixes defined in `application.yml` `spring.webflux.properties.path-prefixes`, no `/v1` in the path; API version goes via `x-api-version` header)
-4. Controller → Service (extends `AbstractCache`, Redis caching, event publishing) → Repository (R2DBC `ReactiveCrudRepository` or `DatabaseClient`)
+4. Controller → Service (Spring Cache annotations, Redis caching, event publishing) → Repository (R2DBC `ReactiveCrudRepository` or `DatabaseClient`)
 
 ### Entity Pattern
 
@@ -76,9 +93,8 @@ com.plate.boot/
 
 ### Caching
 
-- Services extend `AbstractCache` → `queryWithCache()`, `countWithCache()`
+- Services use Spring Cache annotations (`@Cacheable`, `@CacheEvict`, `@CacheConfig`) over the Redis cache manager; there is no `AbstractCache` base class anymore
 - Redis prefix `plate:caches:`, TTL 10min (5min in tests)
-- Large objects (>256KB prod, >10MB test) skip caching
 
 ### Security
 
@@ -105,57 +121,41 @@ Common columns: UUIDv7 `code` (PK), `tenant_code`, `extend` JSONB, `text_search`
 - Response DTOs (e.g., `UserRes`) must omit sensitive fields like passwords
 - Path prefixes: `/rel` for relational, `/sec` for security endpoints (config-driven via `WebfluxProperties`; no `/v1` path segment)
 - Use `QueryFragment`/`QueryHelper`/`QueryJsonHelper` for all dynamic SQL — never string concatenation
+- Client-visible failures throw `RestServerException.withStatus(HttpStatus.CONFLICT|NOT_FOUND|BAD_REQUEST, …)`;
+  `withMsg(...)` is the 500 default for genuine server errors. Never reintroduce a 500 for a validation/conflict path.
 
-## Coding Standards (MANDATORY — Java: Alibaba Java Coding Guidelines)
+## Coding Standards (MANDATORY)
 
-All Java produced or modified in this backend MUST follow **Alibaba Java Coding Guidelines** (https://github.com/alibaba/Alibaba-Java-Coding-Guidelines). These are **advisory only** — there is intentionally **no Checkstyle/PMD/SpotBugs/ErrorProne config and no `-Pquality` gate** in this repo; do not add them. Follow them by discipline when writing and reviewing.
+All Java in this backend MUST follow the **authoritative Java standards in root [`AGENTS.md` §0](../AGENTS.md)** —
+Alibaba Java Coding Guidelines plus WebFlux reactive discipline (naming, OOP, 4-space formatting, collections/maps,
+reactive chaining, exceptions/logging, Javadoc). The full rules live in **§0 only**; do not duplicate them here, so
+there is a single maintenance source. They are enforced by agent discipline only — there is intentionally **no
+ESLint/PMD/Checkstyle/JaCoCo config, no `lint`/`coverage` script, and no CI quality gate**; do not add them.
 
-- **Naming**
-  - Packages: all-lowercase, single word, no underscore (`com.plate.boot.security`).
-  - Classes/interfaces/enums: `UpperCamelCase` (e.g., `SecurityManager`, `UserRes`, `SeUser`).
-  - Methods/variables: `lowerCamelCase`.
-  - Constants: `UPPER_CASE_WITH_UNDERSCORES` (`MAX_RETRY_COUNT`); `long` literals use uppercase `L` (`600000L`); no magic numbers — extract to named constants.
-  - Array declaration: `String[] args` (not `String args[]`).
-- **OOP**
-  - Always annotate overrides with `@Override`.
-  - Prefer `java.util.Objects.equals(a, b)` over `a.equals(b)`; put constants / known-non-null on the left of `equals`/`compareTo`.
-  - Avoid raw types; POJOs/entities implement `equals`/`hashCode` together and provide `toString` (or Lombok `@Data`/`@ToString`).
-  - Lombok: use `@RequiredArgsConstructor` + `final` fields for DI (see Key Conventions).
-- **Formatting (Java)**: **4-space** indent (no tabs); opening brace `{` on same line as the declaration, closing `}` on its own line; braces required even for single-statement `if/for/while`; one blank line between methods; space after keywords (`if (`), no space inside call parentheses (`method(arg)`).
-- **Concurrency (virtual threads — be careful)**
-  - Even with Java 25 virtual threads, do not share mutable state across requests via `synchronized`; prefer `java.util.concurrent` utilities.
-  - Never `Executors.newFixedThreadPool`/`newCachedThreadPool` — use `ThreadPoolExecutor` with a bounded queue.
-  - `java.text.SimpleDateFormat` is not thread-safe → use `java.time.format.DateTimeFormatter`.
-  - Guard shared state with `volatile` + double-checked locking or locks; prefer `Lock.tryLock()`.
-- **Collections / Maps**
-  - Iterate maps with `entrySet()`; use `ConcurrentHashMap` (not `Hashtable`/`Collections.synchronizedMap`).
-  - Size `ArrayList`/`HashMap` with expected capacity when known.
-  - `subList` reflects the backing list (careful with structural modifications); `toArray(new Type[0])` for typed arrays.
-- **Reactive discipline (WebFlux)**
-  - Controllers/services return `Mono<T>`/`Flux<T>`; never block the event loop (no `.block()` in the request path; no synchronous IO).
-  - Chain with `.map`/`.flatMap`/`.filter`; use `.subscribe()` only at well-defined boundaries.
-  - Propagate errors via reactive error operators (`onErrorResume`, `onErrorReturn`), not swallowed `try/catch` around publishers.
-- **Exceptions & Logging**
-  - Never `e.printStackTrace()`; log via `@Log4j2` (Logback excluded).
-  - Catch the most specific exception; never use exceptions for normal control flow.
-  - Parameterized logging (`log.error("fail id={}", id, ex)`), never string concatenation.
-- **Comments**: Javadoc on public types/members; no commented-out dead code left in the repo.
+**Backend-only additions** (on top of root §0):
 
-> **Boundary**: standards are for AI code generation/review only. Do **not** add Checkstyle/PMD/SpotBugs/ErrorProne/JaCoCo config or a `-Pquality` build gate to this repo.
-
-## Coding Standards (see root `AGENTS.md` §0)
-
-Backend Java code MUST follow the **Alibaba Java Coding Guidelines** plus the WebFlux reactive-discipline rules (no `.block()` in the request path; propagate errors via `onErrorResume`/`onErrorReturn`). The full, authoritative standard, including the Java and Angular/TypeScript rules and the "do-not-add-lint" boundary, lives in the root [`AGENTS.md` §0](./AGENTS.md). These rules are enforced by agent discipline only; there is intentionally no Checkstyle/PMD/SpotBugs/ErrorProne config or `-Pquality` gate in this repo, so do not add them.
+- **Virtual threads**: with Java 25 virtual threads enabled, still do not share mutable state across requests via
+  `synchronized` — prefer `java.util.concurrent` utilities. Never `Executors.newFixedThreadPool`/`newCachedThreadPool`;
+  use `ThreadPoolExecutor` with a bounded queue.
+- **DI / logging**: use `@RequiredArgsConstructor` with `final` fields (Lombok) and `@Log4j2` (Logback excluded);
+  see Key Conventions above.
+- **JSON / IDs**: use `ContextUtils.OBJECT_MAPPER` (never `new ObjectMapper()`) and `ContextUtils.nextId()` (UUIDv7).
 
 ## Testing
 
-Tests use **Testcontainers** with real PostgreSQL (`alexbob/postgres` image with zhparser) and Redis containers — no mocking of database/cache. Test config: `platform/src/test/resources/application.yml`. Docker daemon must be running.
+Tests use **Testcontainers** with real PostgreSQL (`ghcr.io/vnobo/postgres` image with zhparser) and Redis containers — no mocking of database/cache. Test config: `platform/src/test/resources/application.yml`. Docker daemon must be running.
 
 Test frameworks: JUnit 5, `StepVerifier` (reactive), `WebTestClient` (WebFlux), Mockito.
 
+Architecture tests (`ModulithArchitectureTests`) run with the normal suite and fail the build on
+module cycles, internal-package access or undeclared dependencies. Generate PlantUML module diagrams
+on demand with `./gradlew :platform:test --tests "com.plate.boot.ModulithDocumentationTests"`
+(output in `platform/build/spring-modulith-docs/`). Do NOT use `@ApplicationModuleTest`: AOT test
+processing fails with the current GraalVM/Jackson 3 setup.
+
 ## Environment
 
-- Java 25+, Gradle 9.5+ (wrapper included)
+- Java 25+, Gradle 9.9.2 (wrapper included)
 - PostgreSQL 17+ (with `uuid-ossp`, `pg_trgm`, `zhparser` extensions)
 - Redis 7.0+
 - Local profile connects to `127.0.0.1:5432/plate` (PostgreSQL, user `farmer`, password `123456`) and `127.0.0.1` (Redis)

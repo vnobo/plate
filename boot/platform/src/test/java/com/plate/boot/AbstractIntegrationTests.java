@@ -5,8 +5,6 @@ import com.plate.boot.config.TestPathProperties;
 import com.plate.boot.security.AuthenticationToken;
 import jakarta.annotation.PostConstruct;
 import org.junit.jupiter.api.BeforeEach;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -67,17 +65,23 @@ public abstract class AbstractIntegrationTests {
 
     // ---- Read-only path accessors ----
 
-    /** Security API path prefix, e.g. {@code "/sec/v1"}. */
-    protected String secPrefix() { return paths.getSecPrefix(); }
+    /**
+     * Security API path prefix, e.g. {@code "/sec/v1"}.
+     */
+    protected String secPrefix() { return paths.getSecPrefix();
+    }
 
     /** OAuth2 endpoint base path, e.g. {@code "/sec/v1/oauth2"}. */
-    protected String oauth2Base() { return paths.getOauth2Base(); }
+    protected String oauth2Base() { return paths.getOauth2Base();
+    }
 
     /** Captcha endpoint base path, e.g. {@code "/sec/v1/captcha"}. */
-    protected String captchaBase() { return paths.getCaptchaBase(); }
+    protected String captchaBase() { return paths.getCaptchaBase();
+    }
 
     /** Relational API path prefix, e.g. {@code "/rel/v1"}. */
-    protected String relPrefix() { return paths.getRelPrefix(); }
+    protected String relPrefix() { return paths.getRelPrefix();
+    }
 
     // ---- Infrastructure setup ----
 

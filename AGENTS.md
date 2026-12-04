@@ -3,11 +3,23 @@
 > Plate Platform — reactive, multi-tenant administration system (Polyglot Monorepo).
 > This document provides high-signal project context for AI Agents to onboard quickly and avoid pitfalls.
 >
-> - **Backend** (`boot/`): Spring Boot 4.1 / WebFlux / R2DBC / Redis — Java 25, Gradle 9.5.x
-> - **Frontend** (`ui/ng-plate/`): Angular 22 SSR — TypeScript 6, pnpm 11.12.0, Tabler UI
+> - **Backend** (`boot/`): Spring Boot 4.2.0 / WebFlux / R2DBC / Redis — Java 25, Gradle 9.9.2 (wrapper)
+> - **Frontend** (`ui/ng-plate/`): Angular 22 SSR — TypeScript 6, pnpm 11.22.0, Tabler UI
 >
-> Module-ownership note: the backend/frontend context below is maintained per-module by the agent files
-> `boot/AGENTS.md` (backend) and `ui/ng-plate/AGENTS.md` (frontend). This root file is the consolidated entry point.
+
+**Division of responsibility** (kept deliberately non-overlapping to avoid drift):
+
+- **This file (root)**: authoritative shared rules — §0 coding standards (Java + TypeScript), §1 dev commands,
+  §2 monorepo, §3–§4 architecture, §5 dependency rules, §6 data model, §7 API contract, §9 Flyway, §10 testing,
+  §11 security, §12 commit/PR.
+- **`boot/AGENTS.md`**: backend-only detail — Gradle module layout, package structure, entity/SQL/cache/security
+  specifics, and backend-only additions to the coding standards.
+- **`ui/ng-plate/AGENTS.md`**: frontend-only detail — Angular/i18n conventions, Tabler wiring, setup commands.
+
+Agents must read the nearest AGENTS.md for the files they touch: for **module-specific detail** the closest file
+takes precedence, while the **shared rules in this root file remain authoritative** across the repo. `AGENTS.md`
+is the single cross-agent source of truth — tool-specific `CLAUDE.md` shims (only `ui/ng-plate/.claude/CLAUDE.md`
+exists) are legacy and must not be treated as authoritative. There is **no** root or backend `CLAUDE.md`.
 
 ---
 
@@ -75,7 +87,7 @@ Authorities: Angular Style Guide (https://angular.dev/style-guide) + Google Type
 - **Angular idioms (follow repo patterns)**
   - **Standalone components** (no `NgModule` where avoidable).
   - State via **signals**; DI via **`inject()`**; native control flow (`@if`/`@for`/`@switch`).
-  - `OnPush` change detection; services use `providedIn: 'root'`.
+  - `OnPush` is the default in Angular v22+; do not set `changeDetection: ChangeDetectionStrategy.OnPush` explicitly. Services use `providedIn: 'root'`.
   - Lazy-load routes via `loadChildren`; use `NgOptimizedImage` for `<img>`.
   - One responsibility per file; keep functions < ~75 lines; keep files focused.
   - Prefer `for...of` over indexed `for`; use arrow functions / `bind` to preserve `this`.
@@ -90,7 +102,7 @@ Authorities: Angular Style Guide (https://angular.dev/style-guide) + Google Type
 ### Backend (run from `boot/`)
 
 ```bash
-./gradlew :platform:bootRun --args='--spring.profiles.active=local'  # Local start (port 8080) — no Docker needed
+./gradlew :platform:bootRun --args='--spring.profiles.active=local'  # Local start (port 8080) — needs local PostgreSQL + Redis (usually Docker)
 ./gradlew :platform:test                                              # Platform tests (requires Docker)
 ./gradlew :platform:test --tests "com.plate.boot.security.SecurityManagerTest"  # Single test class
 ./gradlew :platform:test --tests "*MethodName*"                       # Single test method
@@ -120,72 +132,15 @@ pnpm serve:ssr:ng-plate  # Serve the SSR build (Express, http://localhost:4000)
 
 ---
 
-## 2. Monorepo Structure
-
-```
-plate/
-├── AGENTS.md                    # This file
-├── CLAUDE.md                    # Project overview guide (English)
-├── boot/                        # Backend (Gradle single-module build)
-│   ├── AGENTS.md                # Backend-specific guide (English)
-│   ├── build.gradle             # Root build script (plugins/deps/Java 25 toolchain)
-│   ├── settings.gradle          # rootProject "plate", include :platform
-│   ├── gradle.properties        # version=4.1.0, graalvm, guava, springdoc versions
-│   └── platform/                # The only submodule — all backend code
-│       └── src/
-│           ├── main/java/com/plate/boot/
-│           │   ├── BootApplication.java       # Spring Boot entry (@SpringBootApplication)
-│           │   ├── commons/                   # Common base layer
-│           │   ├── config/                    # Infrastructure config layer
-│           │   ├── relational/                # Business domains (dictionary/log/menu)
-│           │   └── security/                  # Security domain (user/group/tenant/auth)
-│           ├── main/resources/
-│           │   ├── application.yml            # Production/default config
-│           │   ├── application-local.yml      # Local dev override (git-ignored)
-│           │   └── db/migration/              # Flyway migration scripts (V1.0.0–V1.0.6)
-│           └── test/                          # Tests (Testcontainers integration + unit)
-└── ui/ng-plate/                 # Frontend (Angular 22 SSR, standalone project)
-    ├── AGENTS.md                # Frontend coding standards (Angular/TypeScript best practices)
-    ├── angular.json             # Build config (pnpm, SCSS, Tabler CSS/JS, SSR)
-    ├── proxy.conf.json          # Dev proxy: /api → http://localhost:8080/ (strips /api prefix)
-    └── src/app/
-        ├── core/                # HTTP interceptor, route guards, Token service, storage wrapper
-        ├── layout/              # BaseLayout (sidebar+header), BlankLayout (login page)
-        ├── pages/               # Lazy-loaded page modules
-        └── plugins/             # Reusable UI components (DataTable, Modals, Toasts, Transfer)
-```
+## 2. Monorepo
 
 **Key fact**: Backend and frontend are completely independent build systems (Gradle vs pnpm/Angular CLI) with no shared workspace config and no pre-commit hooks. There is **intentionally no quality-gate tooling in the repo** (no ESLint/Checkstyle/PMD/JaCoCo config, no `lint`/`coverage` scripts). Coding standards (see §0) are **advisory for AI agents only**, not enforced by the build.
 
 ---
 
-## 3. Tech Stack
+## 3. Backend Architecture
 
-| Category | Technology | Version / Notes |
-|----------|-------------|-----------------|
-| **Backend language** | Java | 25 (virtual threads, GraalVM support) |
-| **Frontend language** | TypeScript | 6.x |
-| **Backend build** | Gradle | 9.5.x (Wrapper) |
-| **Frontend build** | pnpm | 11.12.0 |
-| **Web framework** | Spring Boot WebFlux | 4.1.0 (reactive non-blocking, Netty HTTP/2) |
-| **Frontend framework** | Angular | 22.x (SSR + Signals + Zoneless) |
-| **Database** | PostgreSQL | 17+ (uuid-ossp, pg_trgm, zhparser extensions) |
-| **Data access** | Spring Data R2DBC | Reactive relational database |
-| **Cache / Session** | Redis | 7.0+ (cache + WebSession) |
-| **Security** | Spring Security | Session-based + OAuth2 + CSRF Cookie |
-| **Migrations** | Flyway | baseline-on-migrate, V1.0.0–V1.0.6 |
-| **JSON** | Jackson 3.x (tools.jackson) | Use `ContextUtils.OBJECT_MAPPER` |
-| **UI** | Tabler UI | @tabler/core CSS/JS |
-| **Logging** | Log4j2 | `@Log4j2` annotation (Logback excluded) |
-| **Testing** | JUnit 5 + Testcontainers | Real PostgreSQL + Redis containers |
-| **Frontend testing** | Vitest | @angular/build:unit-test |
-| **SSR** | Angular SSR + Express 5.1.0 | Incremental Hydration |
-
----
-
-## 4. Backend Architecture
-
-### 4.1 Module responsibilities
+### 3.1 Module responsibilities
 
 | Module | Path | Responsibility |
 |--------|------|----------------|
@@ -194,17 +149,17 @@ plate/
 | **security/** | `com.plate.boot.security` | User/group/tenant CRUD, auth, permissions, captcha, OAuth2 |
 | **relational/** | `com.plate.boot.relational` | Dictionary management, menu management, audit logging |
 
-### 4.2 commons/ submodules
+### 3.2 commons/ submodules
 
 | Sub-package | Core classes | Responsibility |
 |-------------|--------------|----------------|
-| `base/` | `AbstractEntity`, `AbstractCache`, `AbstractEvent`, `BaseEntity`, `BaseView` | Entity base classes (`code` UUIDv7 PK, `tenantCode`, `extend` JSONB, `version` optimistic lock, audit fields) |
+| `base/` | `AbstractEntity`, `AbstractEvent`, `BaseEntity`, `BaseView` | Entity base classes (`code` UUIDv7 PK, `tenantCode`, `extend` JSONB, `version` optimistic lock, audit fields) |
 | `query/` | `QueryFragment`, `QueryHelper`, `QueryJsonHelper` | Dynamic SQL builder (`from()`, `where()`, `in()`, `like()`, `between()`, `orderBy()`, `groupBy()`, `limit()`, `pageable()`, `ts()` full-text search) |
 | `utils/` | `ContextUtils`, `DatabaseUtils`, `BeanUtils` | Global utilities: `securityDetails()` current user, `nextId()` UUIDv7, `eventPublisher()` event publish, `OBJECT_MAPPER` |
 | `converters/` | `JsonNodeConverters`, `UserAuditorConverters` | R2DBC type converters (JSONB ↔ JsonNode) |
 | `exception/` | `RestServerException`, `QueryException`, `JsonException` | Exception hierarchy, unified by `GlobalExceptionHandler` |
 
-### 4.3 config/ submodules
+### 3.3 config/ submodules
 
 | Class | Responsibility |
 |-------|----------------|
@@ -216,7 +171,7 @@ plate/
 | `WebfluxProperties` | Path prefixes, API version, pagination params |
 | `HttpCodecsProperties` | maxInMemorySize (default 256KB) |
 
-### 4.4 security/ submodules
+### 3.4 security/ submodules
 
 | Sub-package | Core classes | Responsibility |
 |-------------|--------------|----------------|
@@ -227,9 +182,9 @@ plate/
 | `captcha/` | `CaptchaController`, `CaptchaRepository` | Captcha (Redis-backed, permitAll) |
 | `oauth2/` | `Oauth2UserService`, `Oauth2SuccessHandler` | GitHub OAuth2 auto-register/bind, XHR-aware responses |
 
-**Standard structure per feature package**: Entity → `*Req` (request DTO) → `*Res` (response DTO) → `*Event` (domain event) → `*Service` (extends `AbstractCache`) → `*Repository` (R2DBC) → `*Controller` (returns `Mono`/`Flux`).
+**Standard structure per feature package**: Entity → `*Req` (request DTO) → `*Res` (response DTO) → `*Event` (domain event) → `*Service` (Spring Cache annotations) → `*Repository` (R2DBC) → `*Controller` (returns `Mono`/`Flux`).
 
-### 4.5 relational/ submodules
+### 3.5 relational/ submodules
 
 | Sub-package | Core classes | Responsibility |
 |-------------|--------------|----------------|
@@ -238,7 +193,7 @@ plate/
 | `logger/` | `Logger`, `LoggersService/Controller` | Audit-log query (written by `LoggerFilter` event) |
 | `menus/` | `Menu`, `MenusService/Controller` | Menu management (`type`: FOLDER/MENU/LINK/API) |
 
-### 4.6 Request processing pipeline
+### 3.6 Request processing pipeline
 
 ```
 HTTP Request (Netty, port 8080, HTTP/2)
@@ -258,10 +213,10 @@ HTTP Request (Netty, port 8080, HTTP/2)
     /oauth2/logout → Spring Security internal endpoint (filter-based, NOT prefixed)
        │
        ▼
- Controller → Service (AbstractCache, Redis cache, event publish) → Repository (R2DBC) → PostgreSQL
+ Controller → Service (Spring Cache, Redis cache, event publish) → Repository (R2DBC) → PostgreSQL
 ```
 
-### 4.7 Authentication flow
+### 3.7 Authentication flow
 
 1. `GET /sec/oauth2/csrf` → CsrfWebFilter writes to Reactor Context → Cookie `XSRF-TOKEN`
 2. `GET /sec/oauth2/login` → Basic Auth or existing Session → `SecurityManager.findByUsername()`
@@ -274,12 +229,12 @@ HTTP Request (Netty, port 8080, HTTP/2)
 
 ---
 
-## 5. Frontend Architecture
+## 4. Frontend Architecture
 
-### 5.1 Key configuration
+### 4.1 Key configuration
 
 - **Zoneless** change detection (Signals-driven, no Zone.js)
-- **SSR** + Incremental Hydration (`withIncrementalHydration`)
+- **SSR infrastructure** enabled (server entry + `outputMode: server` + `ssr.entry`); all routes use `RenderMode.Client` (client-only hydration shell, intentional)
 - **XSRF** protection: cookie `XSRF-TOKEN` → header `X-XSRF-TOKEN`
 - **PWA**: Service Worker enabled in production only
 - **Path aliases**: `@app/` → `src/app/`, `@envs/` → `src/envs/`, `@styles/` → `src/styles/`
@@ -287,19 +242,19 @@ HTTP Request (Netty, port 8080, HTTP/2)
 - **Styling**: SCSS, `@tabler/core` global CSS/JS
 - **i18n**: `zh-Hans` locale, dayjs Chinese locale
 
-### 5.2 Route structure
+### 4.2 Route structure
 
 | Route | Page | Layout |
 |-------|------|--------|
-| `/passport` | Login, lock screen | BlankLayout |
-| `/dashboard` | Welcome, user management (list+form) | BaseLayout |
-| `/platform` | Tenant management | BaseLayout |
-| `/examples` | DataTable example, Transfer example | BaseLayout |
-| `/error` | 404, 500, 512 | — |
+| `/passport` | redirect → `/passport/login`; login, lock screen | — |
+| `/dashboard` | redirect → `/dashboard/welcome`; welcome | — |
+| `/platform` | BaseLayout; users, tenant, role | BaseLayout |
+| `/examples` | redirect → `/examples/transfer`; transfer, data-table | — |
+| `/error` | redirect → `/error/404`; 403, 404, 500, trigger (512) | — |
 | `/` → `/passport` | redirect | — |
 | `/**` → `/error` | fallback | — |
 
-### 5.3 Frontend coding conventions
+### 4.3 Frontend coding conventions
 
 - Standalone components — **do NOT** set `standalone: true` (Angular 22 default)
 - Use `inject()` for service injection, not constructor injection
@@ -315,34 +270,44 @@ HTTP Request (Netty, port 8080, HTTP/2)
 
 ---
 
-## 6. Module Dependency Rules
+## 5. Module Dependency Rules
+
+Application modules are declared with `@ApplicationModule` in each package's `package-info.java` and
+**enforced by `ModulithArchitectureTests.verifyModuleStructure()`** (`ApplicationModules.verify()`),
+which runs with the normal backend test suite. Do not weaken these declarations.
 
 ```
-Config Agent ──┐
-               ▼
-Commons Agent ──┘  (base/query/utils/converters/exception)
-       │
-  ┌────┴────┐
-  ▼         ▼
-Security   Relational   (mutually independent, no cross-dependency)
-  │         │
-  └────┬────┘
-       ▼
-   Frontend Agent (Angular UI)
+commons  (OPEN shared kernel: base/query/utils/converters/exception)
+   ▲              ▲
+   │              │
+config         relational ──NamedInterface "menus"──▶ security
+   ▲                  ▲                                  │
+   └──────────────────┴──────────────────────────────────┘
 ```
+
+| Module | `allowedDependencies` | Meaning |
+|--------|----------------------|---------|
+| `commons` | OPEN (none) | Shared kernel. Must never depend on business modules; expose shared contracts (`AuthenticatedUser`, `AuditorProvider`, `UserAuditor`) here instead of importing security types. |
+| `config` | `{}` | Pure infrastructure. No business Controller/Service calls. `SecurityConfiguration` belongs to the **security** module, not here. |
+| `relational` | `commons`, `config` | Business data (dictionaries/menus/logger). |
+| `security` | `commons`, `relational::menus` | Identity/access. Consumes menu events only through the `menus` named interface — no direct dependency on relational internals. |
 
 | Rule | Status |
 |------|--------|
-| `commons/` → `security/` or `relational/` | ❌ **Forbidden** |
-| `config/` → business Controller/Service method calls | ❌ **Forbidden** |
-| `security/` ↔ `relational/` | ❌ **Forbidden cross-dependency** |
-| `security/` → `commons/` | ✅ Allowed |
-| `relational/` → `commons/` | ✅ Allowed |
+| `commons/` → `security/` or `relational/` | ❌ **Forbidden** (verified) |
+| `config/` → business Controller/Service method calls | ❌ **Forbidden** (empty allowedDependencies) |
+| `security/` ↔ `relational/` direct cross-dependency | ❌ **Forbidden**; cross-module events must go through a `@NamedInterface` |
+| `security/` → `commons/`, `relational/` → `commons/` | ✅ Allowed |
 | Any module → `ContextUtils` | ✅ Allowed |
+
+Architecture docs (`components.puml`, `module-*.puml`) are generated into `build/spring-modulith-docs/`
+by `ModulithDocumentationTests` (run on demand, not in CI). Event listeners stay on `@EventListener`
+because no persistent event publication registry is enabled; `@ApplicationModuleListener` requires
+`spring-modulith-events-*` and is intentionally out of scope.
 
 ---
 
-## 7. Data Model
+## 6. Data Model
 
 All tables prefixed `se_`. Common columns: `code` (UUIDv7 PK), `version` (optimistic lock), `tenant_code` (multi-tenant isolation), `extend` (JSONB extension), `created_by/updated_by` (UUID), `created_at/updated_at` (TIMESTAMPTZ), `text_search` (tsvector GIN index, zhparser Chinese tokenizer).
 
@@ -368,7 +333,7 @@ Every business table carries `tenant_code`, but isolation is **not** enforced by
 
 ---
 
-## 8. API Contract
+## 7. API Contract
 
 ### Auth API (`/sec/oauth2/**`, except logout)
 
@@ -411,77 +376,31 @@ Every business table carries `tenant_code`, but isolation is **not** enforced by
 
 ---
 
-## 9. Code Conventions
+## 8. Code Conventions
 
-### Backend
-
-| Rule | Notes |
-|------|-------|
-| **JSON** | Always use `ContextUtils.OBJECT_MAPPER`; **forbidden** `new ObjectMapper()` |
-| **Primary key** | `ContextUtils.nextId()` (UUIDv7) |
-| **Current user** | `ContextUtils.securityDetails()` → `Mono<SecurityDetails>`; **forbidden** `SecurityContextHolder` |
-| **Event publish** | `ContextUtils.eventPublisher(AbstractEvent)` |
-| **Dynamic SQL** | Use `QueryFragment`/`QueryHelper`/`QueryJsonHelper`; **forbidden** string concatenation |
-| **Service base** | Extend `AbstractCache` for `queryWithCache()`/`countWithCache()` (Redis prefix `plate:caches:`, TTL 10min) |
-| **Reactive** | Controllers must return `Mono<T>`/`Flux<T>`; **forbidden** blocking IO |
-| **DTO** | `*Req` request DTO, `*Res` response DTO (**forbidden** to expose password; `UserRes` masks phone/email) |
-| **Hierarchy** | Group/Tenant/Dictionary/Menu all use `code` (parent node code) |
-| **Multi-tenancy** | Inject `SecurityDetails.getTenantCode()` as `securityCode` into the `*Req` query (e.g. `request.securityCode(securityDetails.getTenantCode())`); `DEFAULT_UUID_CODE` is the shared/global-tenant fallback |
-| **Entity transient fields** | Entities expose transient `query` (dynamic filter Map), `search` (full-text), `securityCode` (current tenant/user UUID); `BaseEntity.query()` builds a `QueryFragment` from entity fields |
-| **Path prefix** | `/rel/` → relational package, `/sec/` → security package (auto-bound by `WebConfiguration`) |
-| **Authorization** | `@PreAuthorize("hasRole('...')")`; admin role constant `ContextUtils.RULE_ADMINISTRATORS` (see note below) |
-| **DI** | Lombok `@RequiredArgsConstructor` + `final` fields |
-| **Logging** | `@Log4j2` annotation; **forbidden** `System.out` or Logback |
-| **Password** | `DelegatingPasswordEncoder` (default bcrypt) |
-| **Cache threshold** | Objects over `HttpCodecsProperties.maxInMemorySize` (256KB) are not cached |
-| **Concurrent session** | Single user single session (`SessionLimit.of(1)`); later login evicts earlier |
+> Authoritative per-module guidance lives in [`boot/AGENTS.md`](./boot/AGENTS.md) and [
+> `ui/ng-plate/AGENTS.md`](./ui/ng-plate/AGENTS.md). The legacy [
+> `ui/ng-plate/.claude/CLAUDE.md`](./ui/ng-plate/.claude/CLAUDE.md) is a subset and is not authoritative; prefer
+> `AGENTS.md`. There is **no** `CLAUDE.md` at the repo root.
 
 > ✅ **Verified** (from `ContextUtils.java:50`): the constant is `public final static String RULE_ADMINISTRATORS = "ROLE_SYSTEM_ADMINISTRATORS";` — the **field name** is `RULE_ADMINISTRATORS` (historical typo, kept for compatibility; do not rename), and its **value** is `ROLE_SYSTEM_ADMINISTRATORS`. Reference it as `ContextUtils.RULE_ADMINISTRATORS` in code.
 
-### Frontend
-
-| Rule | Notes |
-|------|-------|
-| **Components** | Standalone components; do NOT set `standalone: true` |
-| **DI** | `inject()` function, not constructor injection |
-| **State** | Signals (`signal()`, `computed()`, `input()`, `output()`) |
-| **Templates** | Native control flow `@if`/`@for`/`@switch`, not structural directives |
-| **HTTP** | Angular HttpClient; interceptor auto-handles XSRF + auth |
-| **Routing** | Lazy loading (`loadChildren`), component input bindings |
-| **Styling** | SCSS + @tabler/core |
-| **Testing** | Vitest (`@angular/build:unit-test`), files `*.spec.ts` |
-| **Host bindings** | Use `host` object, not `@HostBinding`/`@HostListener` |
-| **Signal ops** | Use `update`/`set`, not `mutate` |
-| **Accessibility** | Must pass AXE; meet WCAG 2.1 AA (focus, contrast, ARIA) |
-| **Images** | Use `NgOptimizedImage` (not for inline base64) |
-
 ---
 
-## 10. Flyway Migrations
-
-Script location: `boot/platform/src/main/resources/db/migration/`
-
-| Script | Content |
-|--------|---------|
-| `V1.0.0__Baseline.sql` | Baseline |
-| `V1.0.1__Extension.sql` | PostgreSQL extensions (uuid-ossp, pg_trgm, zhparser) |
-| `V1.0.2__Schema.sql` | Create all `se_*` tables + `updated_at` trigger function |
-| `V1.0.3__Data.sql` | Initial data |
-| `V1.0.4__InitTestData.sql` | Test data + `.conf` config files |
-| `V1.0.5__Dictionary.sql` | Dictionary table structure |
-| `V1.0.6__DictionaryData.sql` | Dictionary initial data |
+## 9. Flyway Migrations
 
 **Rules**: `baseline-on-migrate: true`, `baseline-version: 1.0.0`. New tables require a new `V1.x.y__*.sql`. **Strictly forbidden** to modify existing migration files (Flyway checksum validation).
 
 ---
 
-## 11. Testing
+## 10. Testing
 
 ### Backend
 
-- **Integration tests**: `ApplicationTests.java` (21 tests, `@SpringBootTest(webEnvironment = RANDOM_PORT)`, `WebTestClient`)
-- **Unit tests**: `SecurityManagerTest.java`, `SecurityControllerTest.java` (Mockito + StepVerifier)
-- **Infrastructure**: `InfrastructureConfiguration.java` (Testcontainers: `alexbob/postgres` + zhparser, Redis)
+- **Integration tests**: `platform/src/test/java/com/plate/boot/**/*IntegrationTests.java` (extend `AbstractIntegrationTests`, `@SpringBootTest(webEnvironment = RANDOM_PORT)`, `WebTestClient`)
+- **Context tests**: `ApplicationContextTests.java` (Spring context + infrastructure/security/Testcontainers bean loading)
+- **Unit tests**: `**/*Test.java` — `commons/` (base, query, utils, converters, exception) plus `security/` (`AuthenticationTokenTest`, `CaptchaRepositoryTest`, `CaptchaTokenTest`, `UserAuthoritiesServiceTest`) (Mockito + StepVerifier)
+- **Infrastructure**: `InfrastructureConfiguration.java` (Testcontainers: `ghcr.io/vnobo/postgres` + zhparser, Redis)
 - **Test config**: `src/test/resources/application.yml` (cache TTL 5min, maxInMemorySize 10MB, debug logging)
 - **Prerequisite**: Docker daemon must be running
 
@@ -502,54 +421,41 @@ pnpm test user-list.component.spec.ts      # Single test file
 
 ---
 
-## 12. Configuration Properties Cheat-Sheet
-
-| Property | Value | Notes |
-|----------|-------|-------|
-| `server.port` | `8080` | HTTP port |
-| `server.http2.enabled` | `true` | HTTP/2 |
-| `spring.threads.virtual.enabled` | `true` | Java virtual threads |
-| `spring.session.timeout` | `8H` | Session validity |
-| `spring.cache.redis.key-prefix` | `plate:caches:` | Cache prefix |
-| `spring.cache.redis.time-to-live` | `10m` | Cache TTL (5min in tests) |
-| `spring.http.codecs.max-in-memory-size` | `256KB` | In-memory buffer cap (10MB in tests) |
-| `spring.r2dbc.pool.max-size` | `64` | Connection pool cap |
-| `spring.jackson.time-zone` | `GMT+8` | Timezone |
-| `spring.jackson.locale` | `zh_CN` | Locale |
-
----
-
-## 13. CI/CD
-
-GitHub Actions workflows (`.github/workflows/`):
-
-| File | Trigger | Responsibility |
-|------|---------|----------------|
-| `gradle-tests.yml` | push to `main`/`dev` | Runs `./gradlew test` (JDK 25 Liberica) |
-| `gradle-build.yml` | push to `main`/`dev` + tags `v*` + releases created | Multi-arch OCI image (amd64+arm64) via Buildpacks → GHCR + Docker Hub |
-| `cleanup-caches.yml` | PR close | Clean PR caches |
-
-Image publish: `ghcr.io/<actor>/plate-platform` and `docker.io/alexbob/plate-platform`
-
 > Note: there is **no frontend quality workflow** in this repo. CI only builds/tests the backend (`.github/workflows/gradle-*.yml`). Do not add ESLint/coverage/lint CI gates unless explicitly requested.
 
 ---
 
-## 14. Environment Requirements
+## 11. Security Considerations
 
-| Component | Version | Notes |
-|----------|---------|-------|
-| Java | 25+ | Liberica JDK recommended |
-| Gradle | 9.5+ | Wrapper included |
-| PostgreSQL | 17+ | uuid-ossp, pg_trgm, zhparser extensions |
-| Redis | 7.0+ | Cache + WebSession |
-| Docker | Latest | Testcontainers tests |
-| Node.js | LTS | Frontend dev |
-| pnpm | 11.12.0 | Frontend package manager |
+- **Dev credentials are local-only**: the accounts/passwords in §1 and `boot/AGENTS.md` are for the `local` profile.
+  Never commit real secrets, tokens, or production credentials; the repo has no secret store — use environment
+  variables / local config.
+- **Auth transport**: browser session is an HttpOnly `SESSION` cookie (Redis-backed); AJAX clients may instead use the
+  `X-Auth-Token` header/query param (`SessionConfiguration.SESSION_KEY_NAME`). State-changing requests (POST/PUT/DELETE)
+  also require CSRF `X-XSRF-TOKEN`; see §7.
+- **Authorization is enforced in the backend** via `@PreAuthorize` and `SecurityDetails`; do not rely on frontend guards
+  (e.g. `roleChildGuard`) for access control.
+- **Multi-tenancy**: every business query must be scoped by `tenant_code` from `SecurityDetails.getTenantCode()` (see
+  §6). Never issue an unscoped query on a tenant table.
+- **Response DTOs** must omit sensitive fields (password, tokens); use the `*Res` types, not entities, at API
+  boundaries.
+- **SQL injection**: build dynamic queries only through `QueryFragment`/`QueryHelper` (parameterized); never concatenate
+  user input into SQL.
 
 ---
 
-## 15. Related Documents
+## 12. Commit & PR Guidelines
+
+- Write code comments and commit messages in **English**; keep commit subjects concise and scoped (Conventional-Commits
+  style such as `fix(platform):`, `feat(ui):` is welcome but not enforced).
+- Keep one concern per commit. Do not commit generated build output (`dist/`, `build/`) or local config overrides.
+- Backend changes: ensure `./gradlew :platform:test` passes (Docker required) before proposing a merge — CI runs backend
+  build/tests only. Frontend has no CI quality gate (see §10).
+- PRs are for review, not auto-merge: leave merge to the maintainer after review.
+
+---
+
+## 13. Related Documents
 
 | Document | Path | Notes |
 |----------|------|-------|

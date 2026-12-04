@@ -41,10 +41,14 @@ spring:
   http.codecs:
     max-in-memory-size: 10MB
     log-request-details: false
-  cache.redis:
-    key-prefix: "plate:caches:"
-    time-to-live: 5M
-    enable-statistics: true
+  cache:
+    type: redis
+    cache-null-values: false
+    redis:
+      key-prefix: "plate:caches:"
+      time-to-live: 5M
+      use-key-prefix: true
+      enable-statistics: true
   session:
     timeout: 8H
     data.redis:

@@ -23,12 +23,11 @@ spring:
       time: "HH:mm:ss"
       date-time: "yyyy-MM-dd HH:mm:ss"
       date: "yyyy-MM-dd"
-    properties:
-      path-prefixes:
-        - path: rel
-          base-package: com.plate.boot.relational
-        - path: sec
-          base-package: com.plate.boot.security
+    properties.path-prefixes:
+      - path: rel
+        base-package: com.plate.boot.relational
+      - path: sec
+        base-package: com.plate.boot.security
   jackson:
     date-format: "yyyy-MM-dd HH:mm:ss"
     time-zone: "GMT+8"
@@ -38,10 +37,12 @@ spring:
     log-request-details: false
   cache:
     type: redis
+    cache-null-values: false
     redis:
       key-prefix: "plate:caches:"
       time-to-live: "10m"
       use-key-prefix: true
+      enable-statistics: true
   session:
     timeout: 8H
     data:
@@ -71,14 +72,18 @@ spring:
 springdoc:
   api-docs:
     enabled: true
+    groups:
+      enabled: true
     path: /v3/api-docs
   swagger-ui:
     path: /swagger-ui.html
   show-actuator: true
   group-configs:
     - group: security
-      paths-to-match: /sec/**
       display-name: Security APIs
+      paths-to-match:
+        - /sec/**
     - group: relational
-      paths-to-match: /rel/**
       display-name: Relational APIs
+      paths-to-match:
+        - /rel/**

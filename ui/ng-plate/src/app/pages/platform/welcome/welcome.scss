@@ -1,0 +1,35 @@
+:host {
+  display: block;
+}
+
+.pie {
+  width: 8.25rem;
+  height: 8.25rem;
+  flex: none;
+  // SVG circles start drawing from the 3 o'clock position; rotate -90° so the first slice starts at 12 o'clock
+  transform: rotate(-90deg);
+}
+
+.pie-track,
+.pie-slice {
+  fill: none;
+  stroke-width: 5;
+}
+
+.pie-track {
+  stroke: var(--tblr-border-color);
+}
+
+// Colours come from text-* utility classes; stroke and legend dots both use currentColor
+.pie-slice {
+  stroke: currentColor;
+}
+
+.legend-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-right: 0.5rem;
+  border-radius: 50%;
+  background: currentColor;
+  flex: none;
+}

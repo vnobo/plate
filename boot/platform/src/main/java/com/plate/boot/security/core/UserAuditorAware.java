@@ -1,13 +1,15 @@
 package com.plate.boot.security.core;
 
+import com.plate.boot.commons.base.AuditorProvider;
+import com.plate.boot.commons.base.AuthenticatedUser;
+import com.plate.boot.commons.base.UserAuditor;
 import com.plate.boot.commons.utils.ContextUtils;
-import com.plate.boot.security.SecurityDetails;
 import com.plate.boot.security.core.user.User;
 import com.plate.boot.security.core.user.UsersRepository;
+import lombok.NonNull;
 import lombok.extern.log4j.Log4j2;
-import org.jspecify.annotations.Nullable;
-import org.springframework.cache.Cache;
-import org.springframework.cache.CacheManager;
+import org.springframework.cache.annotation.CacheConfig;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.ReactiveAuditorAware;
 import org.springframework.stereotype.Component;
 import reactor.core.publisher.Mono;
@@ -28,12 +30,8 @@ import java.util.UUID;
  */
 @Log4j2
 @Component
-public class UserAuditorAware implements ReactiveAuditorAware<UserAuditor> {
-
-    /**
-     * Cache instance used to store and retrieve user auditor information.
-     */
-    private final @Nullable Cache cache;
+@CacheConfig(cacheNames = "user-auditors")
+public class UserAuditorAware implements ReactiveAuditorAware<UserAuditor>, AuditorProvider {
 
     /**
      * Repository for accessing user data.
@@ -44,17 +42,9 @@ public class UserAuditorAware implements ReactiveAuditorAware<UserAuditor> {
      * Constructs a new UserAuditorAware instance.
      *
      * @param usersRepository the repository for accessing user data, must not be null
-     * @param cacheManager    the cache manager for managing cache instances, must not be null
      */
-    public UserAuditorAware(UsersRepository usersRepository, CacheManager cacheManager) {
-        var cacheName = this.getClass().getName().concat(".cache");
+    public UserAuditorAware(UsersRepository usersRepository) {
         this.usersRepository = usersRepository;
-        this.cache = cacheManager.getCache(cacheName);
-        if (this.cache != null) {
-            this.cache.clear();
-            log.debug("Initializing UserAuditorAware [{}] cache names: {}",
-                    cache.getNativeCache().getClass().getSimpleName(), cache.getName());
-        }
     }
 
     /**
@@ -67,10 +57,9 @@ public class UserAuditorAware implements ReactiveAuditorAware<UserAuditor> {
      * or an empty Mono if the auditor cannot be determined.
      */
     @Override
-    public Mono<UserAuditor> getCurrentAuditor() {
+    public @NonNull Mono<UserAuditor> getCurrentAuditor() {
         return ContextUtils.securityDetails().map(UserAuditor::withDetails);
     }
-
 
     /**
      * Loads a user by their unique code using a cached from.
@@ -83,17 +72,12 @@ public class UserAuditorAware implements ReactiveAuditorAware<UserAuditor> {
      * @param code The unique code used to identify the user.
      * @return A {@link Mono} that emits a single {@link User} object if found, or an empty {@link Mono} if no user matches the code.
      */
+    @Cacheable(key = "#code", condition = "#code != null", unless = "#result == null")
     public Mono<UserAuditor> loadByCode(UUID code) {
         if (code == null) {
             return Mono.empty();
         }
-        if (this.cache == null) {
-            return this.usersRepository.findByCode(code).map(UserAuditor::withUser);
-        }
-        UserAuditor userAuditor = this.cache.get(code, () -> null);
-        return Mono.justOrEmpty(userAuditor).switchIfEmpty(this.usersRepository.findByCode(code).map(UserAuditor::withUser)
-                .doOnNext(sourceData -> this.cache.put(code, sourceData)));
+        return this.usersRepository.findByCode(code)
+                .map(user -> UserAuditor.of(user.getCode(), user.getName()));
     }
-
-
 }

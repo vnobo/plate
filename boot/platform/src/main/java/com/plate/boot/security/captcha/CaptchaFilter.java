@@ -2,14 +2,13 @@ package com.plate.boot.security.captcha;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
+import org.jspecify.annotations.NonNull;
 import org.springframework.core.Ordered;
-import org.springframework.stereotype.Component;
 import org.springframework.core.io.buffer.DataBuffer;
 import org.springframework.core.io.buffer.DataBufferFactory;
 import org.springframework.core.io.buffer.DataBufferUtils;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import org.springframework.lang.NonNull;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.web.server.authorization.ServerAccessDeniedHandler;
 import org.springframework.security.web.server.util.matcher.PathPatternParserServerWebExchangeMatcher;
@@ -28,7 +27,6 @@ import static com.plate.boot.security.captcha.CaptchaRepository.DEFAULT_CAPTCHA_
  * It integrates with session management and captcha token validation to prevent unauthorized access.
  */
 @Log4j2
-@Component
 @RequiredArgsConstructor
 public class CaptchaFilter implements WebFilter, Ordered {
 
@@ -53,9 +51,9 @@ public class CaptchaFilter implements WebFilter, Ordered {
     public @NonNull Mono<Void> filter(@NonNull ServerWebExchange exchange, @NonNull WebFilterChain chain) {
         return REQUIRE_CAPTCHA_PROTECTION_MATCHER.matches(exchange)
                 .filter(ServerWebExchangeMatcher.MatchResult::isMatch)
-                .flatMap(matchResult -> exchange.getSession()
+                .flatMap(_ -> exchange.getSession()
                         .filter(webSession -> webSession.getAttributes().containsKey(DEFAULT_CAPTCHA_TOKEN_ATTR_NAME))
-                        .flatMap(webSession -> validateToken(exchange)))
+                        .flatMap(_ -> validateToken(exchange)))
                 .then(Mono.defer(() -> continueFilterChain(exchange, chain)))
                 .onErrorResume(CaptchaException.class, ex -> ACCESS_DENIED_HANDLER.handle(exchange, ex));
     }
@@ -160,7 +158,7 @@ public class CaptchaFilter implements WebFilter, Ordered {
          * @return a Mono that indicates when response processing is complete
          */
         @Override
-        public Mono<Void> handle(ServerWebExchange exchange, AccessDeniedException ex) {
+        public @NonNull Mono<Void> handle(@NonNull ServerWebExchange exchange, @NonNull AccessDeniedException ex) {
             if (log.isDebugEnabled()) {
                 log.error("Access denied exception.", ex);
             }
@@ -173,7 +171,7 @@ public class CaptchaFilter implements WebFilter, Ordered {
                 DataBufferFactory dataBufferFactory = response.bufferFactory();
                 DataBuffer buffer = dataBufferFactory.wrap(body.getBytes());
                 return response.writeWith(Flux.just(buffer))
-                        .doOnError((error) -> DataBufferUtils.release(buffer));
+                        .doOnError((_) -> DataBufferUtils.release(buffer));
             });
         }
     }

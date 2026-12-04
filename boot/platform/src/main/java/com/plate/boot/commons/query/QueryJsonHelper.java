@@ -3,7 +3,6 @@ package com.plate.boot.commons.query;
 import com.google.common.base.CaseFormat;
 import com.google.common.collect.Maps;
 import com.plate.boot.commons.exception.QueryException;
-import com.plate.boot.commons.exception.RestServerException;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.relational.core.query.Criteria;
 import org.springframework.util.StringUtils;
@@ -62,12 +61,12 @@ public final class QueryJsonHelper {
         OPERATION_MAPPER.put("LT", (column, value) -> Criteria.where(column).lessThan(value));
 
         OPERATION_MAPPER.put("Between", (column, value) -> {
-            String[] range = value.toString().split(",");
+            String[] range = splitRange(value);
             return Criteria.where(column).between(range[0], range[1]);
         });
 
         OPERATION_MAPPER.put("NotBetween", (column, value) -> {
-            String[] range = value.toString().split(",");
+            String[] range = splitRange(value);
             return Criteria.where(column).notBetween(range[0], range[1]);
         });
 
@@ -136,8 +135,8 @@ public final class QueryJsonHelper {
     private static Sort.Order convertSortOrderToCamelCase(Sort.Order order) {
         String[] keys = StringUtils.delimitedListToStringArray(order.getProperty(), ".");
         if (keys.length == 0) {
-            throw QueryException.withError("Delimited list to string property empty",
-                    new IllegalArgumentException("Empty property name in sort order"));
+            throw QueryException.withBadRequest("Sort property is empty",
+                    new IllegalArgumentException("Sort property cannot be empty"));
         }
 
         String firstKey = validateColumnName(keys[0]);
@@ -151,17 +150,37 @@ public final class QueryJsonHelper {
             }
             sortedProperty.append("->>'").append(escapeJsonKey(keys[lastIndex])).append("'");
         }
-        return Sort.Order.by(sortedProperty.toString()).with(order.getDirection());
+        Sort.Order transformed = Sort.Order.by(sortedProperty.toString()).with(order.getDirection());
+        if (order.isIgnoreCase()) {
+            transformed = transformed.ignoreCase();
+        }
+        return transformed;
+    }
+
+    /**
+     * Splits a {@code Between}/{@code NotBetween} operand into its two bounds.
+     *
+     * @param value the raw operand, expected as {@code "lower,upper"}
+     * @return the two bounds
+     * @throws QueryException when the operand does not contain two non-blank bounds
+     */
+    private static String[] splitRange(Object value) {
+        String[] range = (value == null ? "" : value.toString()).split(",");
+        if (range.length != 2 || !StringUtils.hasText(range[0]) || !StringUtils.hasText(range[1])) {
+            throw QueryException.withBadRequest("Between requires two comma separated values",
+                    new IllegalArgumentException("Invalid between value: " + value));
+        }
+        return range;
     }
 
     private static String validateColumnName(String columnName) {
         if (columnName == null || columnName.isEmpty()) {
-            throw QueryException.withError("Column name is empty",
+            throw QueryException.withBadRequest("Column name is empty",
                     new IllegalArgumentException("Column name cannot be null or empty"));
         }
 
         if (!columnName.matches("[a-zA-Z0-9_]+")) {
-            throw QueryException.withError("Invalid column name",
+            throw QueryException.withBadRequest("Invalid column name",
                     new IllegalArgumentException("Invalid column name: " + columnName));
         }
         return columnName;
@@ -221,7 +240,7 @@ public final class QueryJsonHelper {
     private static Criteria buildJsonCondition(Map.Entry<String, Object> entry) {
         String[] keys = StringUtils.delimitedListToStringArray(entry.getKey(), ".");
         if (keys.length < 2) {
-            throw QueryException.withError("Json from column path [query[" + entry.getKey() + "]] error",
+            throw QueryException.withBadRequest("Json from column path [query[" + entry.getKey() + "]] error",
                     new IllegalArgumentException("Json path example: extend.username," +
                             "Request from params:" +
                             "query[extend.usernameLike]=aa," +
@@ -230,7 +249,7 @@ public final class QueryJsonHelper {
                             "query[extend.codeEq]=123456"
                     ));
         }
-        String column = CaseFormat.LOWER_CAMEL.to(CaseFormat.LOWER_UNDERSCORE, keys[0]);
+        String column = CaseFormat.LOWER_CAMEL.to(CaseFormat.LOWER_UNDERSCORE, validateColumnName(keys[0]));
         StringBuilder columnBuilder = new StringBuilder(column);
         int lastIndex = keys.length - 1;
         if (lastIndex > 1) {

@@ -34,7 +34,7 @@ class CaptchaIntegrationTests extends AbstractIntegrationTests {
 
         // When & Then
         var response = webTestClient.get().uri(captchaBase() + "/code")
-                .headers(headers -> headers.setBearerAuth(adminToken))
+                .headers(headers -> headers.set("X-Auth-Token", adminToken))
                 .exchange().expectStatus().isOk()
                 .expectHeader().contentType("image/png")
                 .expectBody().returnResult();

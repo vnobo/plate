@@ -1,7 +1,7 @@
 insert into se_users(code, username, password, name, phone, email, bio, created_by, updated_by)
 values ('f47ac10b-58cc-4372-a567-0e02b2c3d479', 'admin',
         '{pbkdf2}7d8a68bc5d507bd19bc153ff10bcdef66f5a5f3d0c1ab2438630e50b5c65894bccc2c7e4404c5afa',
-        '系统超级管理员', '17089118266', null, null, 'f47ac10b-58cc-4372-a567-0e02b2c3d479',
+        '系统管理员', '17089118266', null, null, 'f47ac10b-58cc-4372-a567-0e02b2c3d479',
         'f47ac10b-58cc-4372-a567-0e02b2c3d479'),
        ('550e8400-e29b-41d4-a716-446655440000', 'user',
         '{pbkdf2}7d8a68bc5d507bd19bc153ff10bcdef66f5a5f3d0c1ab2438630e50b5c65894bccc2c7e4404c5afa',
@@ -25,7 +25,7 @@ values ('1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed', 'f47ac10b-58cc-4372-a567-0e02b2c
         'f47ac10b-58cc-4372-a567-0e02b2c3d479', 'f47ac10b-58cc-4372-a567-0e02b2c3d479');
 
 insert into se_groups(code, name, created_by, updated_by)
-values ('d3d0e4d5-7f3b-4d75-94a6-2b6a8e6d7e9f', '系统管理员',
+values ('d3d0e4d5-7f3b-4d75-94a6-2b6a8e6d7e9f', 'System Administrator',
         'f47ac10b-58cc-4372-a567-0e02b2c3d479', 'f47ac10b-58cc-4372-a567-0e02b2c3d479');
 
 insert into se_group_members(code, group_code, user_code, created_by, updated_by)
@@ -40,26 +40,33 @@ values ('a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11', 'd3d0e4d5-7f3b-4d75-94a6-2b6a8e6
 
 
 /********Init menus****************/
-insert into se_menus(code, type, authority, name, path, created_by, updated_by, extend)
-values ('7b8a9c0d-1e2f-3a4b-5c6d-7e8f9a0b1c2d', 'FOLDER', 'ROLE_FOLDER_SYSTEM', '系统管理', 'system',
+insert into se_menus(code, type, authority, name, path, sort_no, created_by, updated_by, extend)
+values ('7b8a9c0d-1e2f-3a4b-5c6d-7e8f9a0b1c2d', 'FOLDER', 'ROLE_FOLDER_SYSTEM',
+        '系统管理', 'system', 20,
         'f47ac10b-58cc-4372-a567-0e02b2c3d479', 'f47ac10b-58cc-4372-a567-0e02b2c3d479', '{
     "icons": "setting"
   }');
-insert into se_menus(code, pcode, type, authority, name, path, created_by, updated_by, extend)
+insert into se_menus(code, pcode, type, authority, name, path, sort_no, created_by, updated_by, extend)
+values ('6a7b8c9d-0e1f-2a3b-4c5d-6e7f8a9b0c1d', '7b8a9c0d-1e2f-3a4b-5c6d-7e8f9a0b1c2d', 'MENU',
+        'ROLE_MENU_SYSTEM_TENANTS', '租户管理', 'tenant', 30, 'f47ac10b-58cc-4372-a567-0e02b2c3d479',
+        'f47ac10b-58cc-4372-a567-0e02b2c3d479', '{
+    "icons": "building"
+  }');
+insert into se_menus(code, pcode, type, authority, name, path, sort_no, created_by, updated_by, extend)
 values ('4d5e6f70-8a9b-1c2d-3e4f-5a6b7c8d9e0f', '7b8a9c0d-1e2f-3a4b-5c6d-7e8f9a0b1c2d', 'MENU',
-        'ROLE_MENU_SYSTEM_USERS', '用户管理', 'users', 'f47ac10b-58cc-4372-a567-0e02b2c3d479',
+        'ROLE_MENU_SYSTEM_USERS', '用户管理', 'users', 40, 'f47ac10b-58cc-4372-a567-0e02b2c3d479',
         'f47ac10b-58cc-4372-a567-0e02b2c3d479', '{
     "icons": "user"
   }');
-insert into se_menus(code, pcode, type, authority, name, path, created_by, updated_by, extend)
+insert into se_menus(code, pcode, type, authority, name, path, sort_no, created_by, updated_by, extend)
 values ('1a2b3c4d-5e6f-7a8b-9c0d-1e2f3a4b5c6d', '7b8a9c0d-1e2f-3a4b-5c6d-7e8f9a0b1c2d', 'MENU',
-        'ROLE_MENU_SYSTEM_GROUPS', '角色管理', 'roles', 'f47ac10b-58cc-4372-a567-0e02b2c3d479',
+        'ROLE_MENU_SYSTEM_GROUPS', '角色管理', 'roles', 50, 'f47ac10b-58cc-4372-a567-0e02b2c3d479',
         'f47ac10b-58cc-4372-a567-0e02b2c3d479', '{
     "icons": "group"
   }');
-insert into se_menus(code, pcode, type, authority, name, path, created_by, updated_by, extend)
+insert into se_menus(code, pcode, type, authority, name, path, sort_no, created_by, updated_by, extend)
 values ('8e9f0a1b-2c3d-4e5f-6a7b-8c9d0e1f2a3b', '7b8a9c0d-1e2f-3a4b-5c6d-7e8f9a0b1c2d', 'MENU',
-        'ROLE_MENU_SYSTEM_MENUS', '菜单管理', 'menus', 'f47ac10b-58cc-4372-a567-0e02b2c3d479',
+        'ROLE_MENU_SYSTEM_MENUS', '菜单管理', 'menus', 60, 'f47ac10b-58cc-4372-a567-0e02b2c3d479',
         'f47ac10b-58cc-4372-a567-0e02b2c3d479', '{
     "icons": "menu"
   }');

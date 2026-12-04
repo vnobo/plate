@@ -1,10 +1,9 @@
 package com.plate.boot.commons.utils;
 
 import com.plate.boot.commons.base.AbstractEvent;
-import com.plate.boot.security.SecurityDetails;
+import com.plate.boot.commons.base.AuthenticatedUser;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.beans.factory.InitializingBean;
-import org.springframework.cache.CacheManager;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
@@ -15,8 +14,13 @@ import org.springframework.security.core.context.ReactiveSecurityContextHolder;
 import org.springframework.security.crypto.argon2.Argon2PasswordEncoder;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.DelegatingPasswordEncoder;
+import org.springframework.security.crypto.password.LdapShaPasswordEncoder;
+import org.springframework.security.crypto.password.Md4PasswordEncoder;
+import org.springframework.security.crypto.password.MessageDigestPasswordEncoder;
+import org.springframework.security.crypto.password.NoOpPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.crypto.password.Pbkdf2PasswordEncoder;
+import org.springframework.security.crypto.password.StandardPasswordEncoder;
 import org.springframework.security.crypto.scrypt.SCryptPasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
@@ -34,7 +38,7 @@ import java.util.UUID;
  * proper setup during application initialization.
  * <p>
  * It offers functionalities such as retrieving the client IP address, accessing the current
- * {@link com.plate.boot.security.SecurityDetails} within the reactive security context,
+ * {@link com.plate.boot.commons.base.AuthenticatedUser} within the reactive security context,
  * generating time-ordered UUIDv7 identifiers, building password encoders, publishing domain
  * events, and exposing shared JSON/cache/event-publisher instances used across the application.
  */
@@ -97,19 +101,6 @@ public final class ContextUtils implements InitializingBean {
      */
     public static JsonMapper OBJECT_MAPPER;
     /**
-     * Global cache manager instance
-     * <p>
-     * This static member variable provides an application-level cache management access point, making it convenient to operate the cache across different layers.
-     * Ensure that the injection or initialization of this instance is completed during the system initialization phase (typically through a dependency injection framework like Spring configuration).
-     * <p>
-     * Notes:
-     * 1. Since it uses a public static variable, ensure that the CacheManager implementation itself is thread-safe when used in a multi-threaded environment.
-     * 2. Avoid directly modifying this variable in unit tests or uncontrolled environments.
-     * 3. It is recommended to obtain the cache manager instance through dependency injection, and use this static variable only in special scenarios.
-     */
-    public static CacheManager CACHE_MANAGER;
-
-    /**
      * Global application event publisher instance
      * <p>
      * This static member variable provides an application-level event publishing access point, making it convenient to publish events across different layers.
@@ -127,12 +118,10 @@ public final class ContextUtils implements InitializingBean {
      * Initializes the ContextUtils class with necessary dependencies.
      *
      * @param objectMapper The ObjectMapper instance used for JSON serialization and deserialization.
-     * @param cacheManager The CacheManager instance used for cache operations.
      * @param publisher    The ApplicationEventPublisher instance used for event publishing.
      */
-    ContextUtils(JsonMapper objectMapper, CacheManager cacheManager,
-                 ApplicationEventPublisher publisher) {
-        this.dependencies = new Dependencies(objectMapper, cacheManager, publisher);
+    ContextUtils(JsonMapper objectMapper, ApplicationEventPublisher publisher) {
+        this.dependencies = new Dependencies(objectMapper, publisher);
     }
 
     /**
@@ -194,35 +183,13 @@ public final class ContextUtils implements InitializingBean {
         encoders.put("pbkdf2", Pbkdf2PasswordEncoder.defaultsForSpringSecurity_v5_5());
         encoders.put("scrypt", SCryptPasswordEncoder.defaultsForSpringSecurity_v4_1());
         encoders.put("argon2", Argon2PasswordEncoder.defaultsForSpringSecurity_v5_2());
-
-        // Retained but deprecated encoders, kept only for verifying legacy passwords
-        @Deprecated(since = "5.7", forRemoval = true)
-        PasswordEncoder ldapEncoder = new org.springframework.security.crypto.password.LdapShaPasswordEncoder();
-        encoders.put("ldap", ldapEncoder);
-
-        @Deprecated(since = "5.7", forRemoval = true)
-        PasswordEncoder md4Encoder = new org.springframework.security.crypto.password.Md4PasswordEncoder();
-        encoders.put("MD4", md4Encoder);
-
-        @Deprecated(since = "5.7", forRemoval = true)
-        PasswordEncoder md5Encoder = new org.springframework.security.crypto.password.MessageDigestPasswordEncoder("MD5");
-        encoders.put("MD5", md5Encoder);
-
-        @Deprecated(since = "5.7", forRemoval = true)
-        PasswordEncoder sha1Encoder = new org.springframework.security.crypto.password.MessageDigestPasswordEncoder("SHA-1");
-        encoders.put("SHA-1", sha1Encoder);
-
-        @Deprecated(since = "5.7", forRemoval = true)
-        PasswordEncoder sha256Encoder = new org.springframework.security.crypto.password.MessageDigestPasswordEncoder("SHA-256");
-        encoders.put("SHA-256", sha256Encoder);
-
-        @Deprecated(since = "5.7", forRemoval = true)
-        PasswordEncoder standardEncoder = new org.springframework.security.crypto.password.StandardPasswordEncoder();
-        encoders.put("sha256", standardEncoder);
-
-        @Deprecated(since = "5.7", forRemoval = true)
-        PasswordEncoder noOpEncoder = org.springframework.security.crypto.password.NoOpPasswordEncoder.getInstance();
-        encoders.put("noop", noOpEncoder);
+        encoders.put("noop", NoOpPasswordEncoder.getInstance());
+        encoders.put("ldap", new LdapShaPasswordEncoder());
+        encoders.put("MD4", new Md4PasswordEncoder());
+        encoders.put("MD5", new MessageDigestPasswordEncoder("MD5"));
+        encoders.put("SHA-1", new MessageDigestPasswordEncoder("SHA-1"));
+        encoders.put("SHA-256", new MessageDigestPasswordEncoder("SHA-256"));
+        encoders.put("sha256", new StandardPasswordEncoder());
 
         return new DelegatingPasswordEncoder(encodingId, encoders);
     }
@@ -309,21 +276,21 @@ public final class ContextUtils implements InitializingBean {
      * Retrieves the security details of the currently authenticated user.
      * <p>
      * This method accesses the security context asynchronously and extracts the principal,
-     * which is then cast to a {@link SecurityDetails} object. It is designed to be used
+     * which is then cast to a {@link com.plate.boot.commons.base.AuthenticatedUser} object. It is designed to be used
      * within a reactive environment where security information is required for further processing.
      * </p>
      *
-     * @return A {@link Mono} emitting the {@link SecurityDetails} associated with the
+     * @return A {@link Mono} emitting the {@link AuthenticatedUser} associated with the
      * current authentication context, or an empty Mono if no authentication is present.
      */
-    public static Mono<SecurityDetails> securityDetails() {
+    public static Mono<AuthenticatedUser> securityDetails() {
         return ReactiveSecurityContextHolder.getContext().flatMap(securityContext -> {
             Authentication authentication = securityContext.getAuthentication();
             if (authentication == null) {
                 return Mono.empty();
             }
             Object principal = authentication.getPrincipal();
-            return principal instanceof SecurityDetails ? Mono.just((SecurityDetails) principal) : Mono.empty();
+            return principal instanceof AuthenticatedUser ? Mono.just((AuthenticatedUser) principal) : Mono.empty();
         });
     }
 
@@ -349,11 +316,9 @@ public final class ContextUtils implements InitializingBean {
     public void afterPropertiesSet() {
         log.info("Initializing utils [ContextUtils]...");
         OBJECT_MAPPER = this.dependencies.objectMapper;
-        CACHE_MANAGER = this.dependencies.cacheManager;
         APPLICATION_EVENT_PUBLISHER = this.dependencies.eventPublisher;
     }
 
-    private record Dependencies(JsonMapper objectMapper, CacheManager cacheManager,
-                                ApplicationEventPublisher eventPublisher) {
+    private record Dependencies(JsonMapper objectMapper, ApplicationEventPublisher eventPublisher) {
     }
 }

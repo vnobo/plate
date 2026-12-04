@@ -1,147 +1,108 @@
 package com.plate.boot.config;
 
-import com.nimbusds.oauth2.sdk.dpop.verifiers.AccessTokenValidationException;
-import com.plate.boot.commons.exception.RestServerException;
 import lombok.NonNull;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpMethod;
-import org.springframework.http.server.reactive.ServerHttpRequest;
 import org.springframework.session.data.redis.config.annotation.web.server.EnableRedisIndexedWebSession;
 import org.springframework.util.CollectionUtils;
-import org.springframework.util.StringUtils;
 import org.springframework.web.server.ServerWebExchange;
 import org.springframework.web.server.session.CookieWebSessionIdResolver;
 import org.springframework.web.server.session.HeaderWebSessionIdResolver;
 import org.springframework.web.server.session.WebSessionIdResolver;
 
+import java.util.Collections;
 import java.util.List;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 /**
- * Configures session management for web applications with support for custom session ID resolution,
- * particularly tailored for handling both AJAX requests and cases where a Bearer token might be
- * present either in the request header or from parameters.
+ * Configures Redis-backed web session management with a dual-transport session ID resolver.
  * <p>
- * This configuration class enhances the session handling by introducing a custom strategy to read
- * session IDs from a custom header ({@code X-Auth-Token}) for AJAX requests or falling back to
- * cookies for non-AJAX requests. It also supports extracting Bearer tokens from the Authorization
- * header or access_token from parameter, ensuring secure and flexible session management.
+ * The transport is selected per request from the {@code X-Requested-With} header:
+ * <ul>
+ *   <li>AJAX requests ({@code X-Requested-With: XMLHttpRequest}) carry the session ID in the
+ *       {@code X-Auth-Token} request header, falling back to a query parameter of the same name.
+ *       The ID is written back through the {@code X-Auth-Token} response header.</li>
+ *   <li>All other requests carry the session ID in the default {@code SESSION} cookie, which is
+ *       also where it is written when the session is created.</li>
+ * </ul>
+ * The two transports are mutually exclusive per request: an AJAX request never consults the
+ * cookie, and a non-AJAX request never consults the header or the query parameter. AJAX clients
+ * are therefore expected to read the ID from the {@code X-Auth-Token} response header and send it
+ * back on subsequent requests.
  */
 @Configuration(proxyBeanMethods = false)
 @EnableRedisIndexedWebSession
 public class SessionConfiguration {
 
+
     /**
-     * The name of the custom header used for session ID resolution.
-     * This header is used to store and retrieve the session ID in AJAX requests.
+     * Name of the header, response header, and query parameter used to carry the session ID on
+     * AJAX requests. It is configured as the header name of {@link HeaderWebSessionIdResolver},
+     * so {@code super} reads it from request headers and writes it to response headers.
      */
-    public static final String HEADER_SESSION_ID_NAME = "X-Auth-Token";
+    public static final String SESSION_KEY_NAME = "X-Auth-Token";
 
     /**
      * The name of the header used to identify AJAX requests.
      * This header is typically set to "XMLHttpRequest" for AJAX requests.
      */
-    public static final String X_REQUESTED_WITH = "X-Requested-With";
+    public static final String X_REQUESTED_WITH = com.plate.boot.commons.base.HttpHeadersConstants.X_REQUESTED_WITH;
 
     /**
      * The value of the X-Requested-With header for AJAX requests.
      * This value is used to identify requests made via XMLHttpRequest.
      */
-    public static final String XML_HTTP_REQUEST = "XMLHttpRequest";
+    public static final String XML_HTTP_REQUEST = com.plate.boot.commons.base.HttpHeadersConstants.XML_HTTP_REQUEST;
 
     /**
-     * A regular expression pattern for extracting Bearer tokens from the Authorization header.
-     * This pattern matches the Bearer token format and extracts the token value.
-     */
-    public static final Pattern AUTHORIZATION_PATTERN = Pattern.compile(
-            "^Bearer (?<token>[a-zA-Z0-9-._~+/]+=*)$", Pattern.CASE_INSENSITIVE);
-
-    /**
-     * Configures and provides a custom strategy for resolving the session ID from web requests.
-     * This resolver extends {@link HeaderWebSessionIdResolver} and conditionally switches
-     * between header-based and cookie-based session ID resolution based on the presence of
-     * specific request headers or from parameters.
+     * Provides the session ID resolver used by Spring Session, with {@code X-Auth-Token}
+     * configured as its header name.
      *
-     * @return A configured instance of {@link WebSessionIdResolver} that is capable of
-     * handling session ID resolution with custom logic to support both header and
-     * cookie-based approaches depending on the nature of the incoming request.
+     * @return a {@link WebSessionIdResolver} that uses the {@code X-Auth-Token} header or query
+     * parameter for AJAX requests and the default {@code SESSION} cookie for all other requests
      */
     @Bean
     public WebSessionIdResolver webSessionIdResolver() {
         HeaderWebSessionIdResolver resolver = new CustomWebSessionIdResolver();
-        resolver.setHeaderName(HEADER_SESSION_ID_NAME);
+        resolver.setHeaderName(SESSION_KEY_NAME);
         return resolver;
     }
 
     /**
-     * CustomWebSessionIdResolver is a specialized implementation of {@link HeaderWebSessionIdResolver} designed to handle
-     * session ID resolution in web requests. It selectively employs either header-based or cookie-based strategies
-     * contingent upon the characteristics of the incoming request, enhancing flexibility and compatibility with diverse
-     * authentication mechanisms.
+     * A {@link HeaderWebSessionIdResolver} that selects one of two session ID transports per
+     * request, based on the {@code X-Requested-With} header.
      * <p>
-     * This resolver prioritizes the presence of certain request headers for session ID extraction but defaults to using
-     * cookies if the request does not meet specific criteria. It also supports extracting access tokens from request
-     * parameters, accommodating bearer token authentication schemes.
-     * <p>
-     * Key Features:
-     * <ul>
-     *   <li>Conditionally switches between header and cookie session ID resolution.</li>
-     *   <li>Supports resolving session IDs from authorization headers and request parameters.</li>
-     *   <li>Manages session ID setting, resolution, and expiration based on request context.</li>
-     * </ul>
+     * For AJAX requests the session ID is read from the {@code X-Auth-Token} request header (or a
+     * query parameter of the same name when the header is absent) and written to the
+     * {@code X-Auth-Token} response header. For every other request the session ID is read from
+     * and written to the default {@code SESSION} cookie via {@link CookieWebSessionIdResolver}.
+     * Expiration clears both the header-based and the cookie-based state.
      */
     static class CustomWebSessionIdResolver extends HeaderWebSessionIdResolver {
-        /**
-         * Resolver for session IDs using cookies.
-         * This resolver is used as a fallback when the request does not contain specific headers.
-         */
+
         private final CookieWebSessionIdResolver cookieWebSessionIdResolver = new CookieWebSessionIdResolver();
 
         /**
-         * Resolves the access token from the request parameters.
-         * This method checks for the presence of an "access_token" parameter in the request query parameters.
-         * If a single token is found, it is returned; if multiple tokens are found, an exception is thrown.
+         * Reads session IDs from the query parameter named after the configured header
+         * ({@code X-Auth-Token}). Used as the AJAX fallback when the request header is absent.
          *
-         * @param request The server HTTP request from which to extract the access token.
-         * @return The access token as a String, or null if no token is found.
-         * @throws RestServerException if multiple tokens are found in the request.
+         * @param exchange The current server web exchange.
+         * @return The matching query parameter values, or an empty list if none are present.
          */
-        private static String resolveAccessTokenFromRequest(ServerHttpRequest request) {
-            List<String> parameterTokens = request.getQueryParams().get("access_token");
-            if (CollectionUtils.isEmpty(parameterTokens)) {
-                return null;
-            }
-            if (parameterTokens.size() == 1) {
-                return parameterTokens.getFirst();
-            }
-            throw invalidTokenError("Found multiple bearer tokens in the request");
+        private List<String> resolveTokenFromRequestParams(ServerWebExchange exchange) {
+            return exchange.getRequest().getQueryParams().getOrDefault(getHeaderName(), Collections.emptyList());
         }
 
         /**
-         * Creates a RestServerException for invalid tokens.
-         * This method constructs an exception with a specific message and a nested AccessTokenValidationException.
-         *
-         * @param message The error message to be included in the exception.
-         * @return A RestServerException with the provided message and a nested AccessTokenValidationException.
-         */
-        private static RestServerException invalidTokenError(String message) {
-            return RestServerException.withMsg(message, new AccessTokenValidationException("Bearer token is malformed"));
-        }
-
-        /**
-         * Sets the session ID in the server web exchange.
-         * This method determines whether to use a header-based or cookie-based approach for setting the session ID
-         * based on the presence of specific headers in the request.
+         * Writes the session ID using the transport selected for the current request: the
+         * {@code X-Auth-Token} response header for AJAX requests, or the default {@code SESSION}
+         * cookie otherwise. Only one transport is written per request.
          *
          * @param exchange The server web exchange containing the request and response.
          * @param id       The session ID to be set.
          */
         @Override
         public void setSessionId(@NonNull ServerWebExchange exchange, @NonNull String id) {
-            if (exchange.getRequest().getHeaders().containsHeader(X_REQUESTED_WITH)) {
+            if (isAjaxRequest(exchange)) {
                 super.setSessionId(exchange, id);
             } else {
                 cookieWebSessionIdResolver.setSessionId(exchange, id);
@@ -149,37 +110,30 @@ public class SessionConfiguration {
         }
 
         /**
-         * Resolves session IDs from the given server web exchange based on the request's characteristics.
-         * If the request is identified as an XMLHttpRequest, it attempts to extract a token from the request.
-         * If the token is present, it returns a list containing that single token; otherwise, it delegates
-         * to the superclass implementation for session ID resolution. For non-XMLHttpRequests, it uses
-         * a cookie-based resolver to obtain the session IDs.
+         * Resolves session IDs using the transport selected for the current request. For AJAX
+         * requests the {@code X-Auth-Token} request header is read first, falling back to a query
+         * parameter of the same name when the header is absent. For all other requests the default
+         * {@code SESSION} cookie is used. AJAX requests do not consult the cookie.
          *
          * @param exchange The current server web exchange containing the request and response information.
          * @return A non-null list of session IDs associated with the given exchange.
          */
         @Override
         public @NonNull List<String> resolveSessionIds(@NonNull ServerWebExchange exchange) {
-            List<String> requestedWith;
-            HttpHeaders httpHeaders = exchange.getRequest().getHeaders();
-            if (XML_HTTP_REQUEST.equalsIgnoreCase(httpHeaders.getFirst(X_REQUESTED_WITH))) {
-                String token = token(exchange.getRequest());
-                if (StringUtils.hasLength(token)) {
-                    requestedWith = List.of(token);
-                } else {
-                    requestedWith = super.resolveSessionIds(exchange);
+            if (isAjaxRequest(exchange)) {
+                List<String> headerTokenIds = super.resolveSessionIds(exchange);
+                if (!CollectionUtils.isEmpty(headerTokenIds)) {
+                    return headerTokenIds;
                 }
-            } else {
-                requestedWith = cookieWebSessionIdResolver.resolveSessionIds(exchange);
+                return resolveTokenFromRequestParams(exchange);
             }
-            return requestedWith;
+            return cookieWebSessionIdResolver.resolveSessionIds(exchange);
         }
 
         /**
-         * Expires the session associated with the given server web exchange.
-         * <p>
-         * This method utilizes the {@code cookieWebSessionIdResolver} to expire the session,
-         * effectively invalidating any session data linked to the provided exchange.
+         * Expires the session ID on both transports by delegating to the superclass
+         * ({@code X-Auth-Token} response header) and then to the cookie resolver
+         * ({@code SESSION} cookie).
          *
          * @param exchange The server web exchange representing the current HTTP interaction,
          *                 from which the session will be expired.
@@ -187,69 +141,21 @@ public class SessionConfiguration {
          */
         @Override
         public void expireSession(@NonNull ServerWebExchange exchange) {
+            super.expireSession(exchange);
             cookieWebSessionIdResolver.expireSession(exchange);
         }
 
         /**
-         * Retrieves the authentication token from the given server HTTP request.
-         * It checks for the token in the request's Authorization header and,
-         * if not found, checks for a parameter token which is supported for GET requests.
-         * If both are present, it throws an exception indicating multiple tokens.
-         * If neither is found, it returns null.
+         * Determines whether the request is treated as AJAX by matching the
+         * {@code X-Requested-With} header against the exact value {@code XMLHttpRequest}.
+         * Any other value (or a missing header) selects the cookie transport.
          *
-         * @param request The server HTTP request from which to extract the token.
-         * @return The extracted token as a String, or null if no valid token is found.
-         * @throws RestServerException if multiple token instances are found in the request.
+         * @param exchange The current server web exchange.
+         * @return {@code true} if the request is an AJAX request.
          */
-        private String token(ServerHttpRequest request) {
-            String authorizationHeaderToken = resolveFromAuthorizationHeader(request.getHeaders());
-            String parameterToken = resolveAccessTokenFromRequest(request);
-
-            if (authorizationHeaderToken != null) {
-                if (parameterToken != null) {
-                    throw invalidTokenError("Found multiple bearer tokens in the request.");
-                }
-                return authorizationHeaderToken;
-            }
-            if (parameterToken != null && isParameterTokenSupportedForRequest(request)) {
-                return parameterToken;
-            }
-            return null;
+        private Boolean isAjaxRequest(ServerWebExchange exchange) {
+            return exchange.getRequest().getHeaders().containsHeaderValue(X_REQUESTED_WITH, XML_HTTP_REQUEST);
         }
 
-        /**
-         * Extracts the bearer token from the 'Authorization' header within the provided HTTP headers.
-         * If the header starts with 'Bearer', the method attempts to parse the token following this keyword.
-         * In case of a malformed bearer token format, an exception is thrown.
-         *
-         * @param headers The HTTP headers to inspect for the bearer token.
-         * @return The extracted bearer token as a String if present and correctly formatted, null otherwise.
-         * @throws RestServerException if the bearer token is malformed.
-         */
-        private String resolveFromAuthorizationHeader(HttpHeaders headers) {
-            String bearerTokenHeaderName = HttpHeaders.AUTHORIZATION;
-            String authorization = headers.getFirst(bearerTokenHeaderName);
-            if (!StringUtils.startsWithIgnoreCase(authorization, "bearer")) {
-                return null;
-            }
-            Matcher matcher = AUTHORIZATION_PATTERN.matcher(authorization);
-            if (!matcher.matches()) {
-                throw invalidTokenError("Extracts the bearer token from the" +
-                        " 'Authorization' header within the provided HTTP headers.");
-            }
-            return matcher.group("token");
-        }
-
-        /**
-         * Determines whether the given server HTTP request supports a parameter token based on its HTTP method.
-         * Specifically, this method checks if the request method is HTTP GET, as parameter tokens are typically
-         * supported in GET requests for fetching resources.
-         *
-         * @param request The server HTTP request to inspect for supported token parameters.
-         * @return {@code true} if the request method is HTTP GET, indicating support for parameter tokens; otherwise, {@code false}.
-         */
-        private boolean isParameterTokenSupportedForRequest(ServerHttpRequest request) {
-            return HttpMethod.GET.equals(request.getMethod());
-        }
     }
 }

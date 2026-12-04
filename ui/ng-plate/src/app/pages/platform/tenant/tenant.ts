@@ -13,20 +13,23 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { delay, tap } from 'rxjs';
 
-import { MessageService } from '@app/plugins';
-import { Page, Pageable } from '@plate/types';
+import { MessageService, ModalsService } from '@app/plugins';
+import { Pagination } from '@app/shared/pagination';
+import { Page, Pageable } from '@app/types';
 import { environment } from '@envs/env';
 
 import { ROOT_PCODE, Tenant } from './tenant.types';
+import { TenantMembersForm } from './tenant-members-form';
 
 @Component({
   selector: 'app-tenant',
-  imports: [DatePipe, FormField],
+  imports: [DatePipe, FormField, Pagination],
   templateUrl: './tenant.html',
   styleUrl: './tenant.scss',
 })
 export class Tenants {
   private readonly _message = inject(MessageService);
+  private readonly _modal = inject(ModalsService);
   private readonly _http = inject(HttpClient);
   private readonly _destroyRef = inject(DestroyRef);
 
@@ -66,7 +69,8 @@ export class Tenants {
         size: page.size,
       };
       if (keyword) {
-        params['name'] = keyword;
+        // Backend string criteria use LIKE matching; wrap in wildcards for fuzzy search.
+        params['name'] = `%${keyword}%`;
       }
       for (const sort of page.sorts) {
         if (!params['sort']) {
@@ -114,11 +118,9 @@ export class Tenants {
 
   protected parentName(code?: string): string {
     if (!code) return '-';
-    if (code === ROOT_PCODE) return '根租户';
+    if (code === ROOT_PCODE) return 'Root Tenant';
     return this.parentNameMap().get(code) ?? code;
   }
-
-  protected readonly Math = Math;
 
   protected readonly isEditing = signal(false);
   protected readonly currentTenant = signal<Tenant | null>(null);
@@ -132,11 +134,11 @@ export class Tenants {
   protected readonly tenantModel = signal({ ...this.initialModel });
 
   protected readonly tenantForm = form(this.tenantModel, (p) => {
-    required(p.name, { message: '租户名称 是必填项' });
-    minLength(p.name, 2, { message: '租户名称 至少需要 2 个字符' });
-    maxLength(p.name, 50, { message: '租户名称 不能超过 50 个字符' });
-    maxLength(p.description, 500, { message: '描述 不能超过 500 个字符' });
-    required(p.pcode, { message: '父级租户 是必填项' });
+    required(p.name, { message: 'Tenant name is required' });
+    minLength(p.name, 2, { message: 'Tenant name must be at least 2 characters' });
+    maxLength(p.name, 50, { message: 'Tenant name cannot exceed 50 characters' });
+    maxLength(p.description, 500, { message: 'Description cannot exceed 500 characters' });
+    required(p.pcode, { message: 'Parent tenant is required' });
   });
 
   protected getFieldError(fieldName: string): string {
@@ -150,7 +152,7 @@ export class Tenants {
     for (const error of errors) {
       if (error.message) return error.message;
     }
-    return '输入有误';
+    return 'Invalid input';
   }
 
   protected isFieldInvalid(fieldName: string): boolean {
@@ -204,7 +206,7 @@ export class Tenants {
 
         request
           .pipe(
-            tap(() => this._message.success(current?.code ? '租户已更新' : '租户已创建')),
+            tap(() => this._message.success(current?.code ? 'Tenant updated' : 'Tenant created')),
             delay(800),
             takeUntilDestroyed(this._destroyRef),
           )
@@ -221,7 +223,7 @@ export class Tenants {
     if (!tenant.code || tenant.id == null) {
       return;
     }
-    if (!confirm(`确定要删除租户「${tenant.name ?? tenant.code}」吗？此操作不可撤销。`)) {
+    if (!confirm(`Are you sure you want to delete tenant "${tenant.name ?? tenant.code}"? This action cannot be undone.`)) {
       return;
     }
     this._http
@@ -229,7 +231,7 @@ export class Tenants {
         body: { id: tenant.id, code: tenant.code },
       })
       .pipe(
-        tap(() => this._message.success('租户已删除')),
+        tap(() => this._message.success('Tenant deleted')),
         delay(800),
         takeUntilDestroyed(this._destroyRef),
       )
@@ -239,49 +241,28 @@ export class Tenants {
       });
   }
 
-  protected onSearchChange(value: string): void {
-    this.searchKeyword.set(value);
+  protected onSearchChange(event: Event): void {
+    this.searchKeyword.set((event.target as HTMLInputElement).value);
     this.pageable.update((p) => ({ ...p, page: 1 }));
   }
 
-  protected changePage(page: number): void {
-    if (page < 1 || page > this.getTotalPages()) {
+  /** Opens the member management modal for a tenant. */
+  protected openMembersForm(tenant: Tenant): void {
+    if (!tenant.code) {
       return;
     }
+    this._modal.create({
+      title: `Member Management - ${tenant.name || tenant.code}`,
+      contentRef: TenantMembersForm,
+      contentInputs: { tenantCode: tenant.code, tenantName: tenant.name ?? '' },
+    });
+  }
+
+  protected changePage(page: number): void {
     this.pageable.update((p) => ({ ...p, page }));
   }
 
-  protected getTotalPages(): number {
-    const totalElements = this.tenantData().totalElements || 0;
-    return Math.ceil(totalElements / this.pageable().size);
-  }
-
-  protected getPageNumbers(): number[] {
-    const totalPages = this.getTotalPages();
-    const currentPage = this.pageable().page;
-    const pages: number[] = [];
-
-    if (totalPages >= 1) {
-      pages.push(1);
-    }
-    if (currentPage > 3) {
-      pages.push(-1);
-    }
-    for (
-      let i = Math.max(2, currentPage - 1);
-      i <= Math.min(totalPages - 1, currentPage + 1);
-      i++
-    ) {
-      if (i > 1 && i < totalPages) {
-        pages.push(i);
-      }
-    }
-    if (currentPage < totalPages - 2) {
-      pages.push(-1);
-    }
-    if (totalPages > 1) {
-      pages.push(totalPages);
-    }
-    return pages;
+  protected changeSize(size: number): void {
+    this.pageable.update((p) => ({ ...p, size, page: 1 }));
   }
 }

@@ -2,13 +2,15 @@ package com.plate.boot.security;
 
 import com.fasterxml.jackson.annotation.JsonGetter;
 import com.fasterxml.jackson.annotation.JsonIgnore;
-import com.plate.boot.security.core.UserAuditor;
+import com.plate.boot.commons.base.AuthenticatedUser;
+import com.plate.boot.commons.base.UserAuditor;
 import com.plate.boot.security.core.group.member.GroupMemberRes;
 import com.plate.boot.security.core.tenant.member.TenantMemberRes;
 import com.plate.boot.security.core.user.User;
 import lombok.Getter;
 import lombok.NonNull;
 import lombok.Setter;
+import org.jspecify.annotations.Nullable;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -26,7 +28,7 @@ import static com.plate.boot.commons.utils.ContextUtils.DEFAULT_UUID_CODE;
  */
 @Setter
 @Getter
-public final class SecurityDetails extends DefaultOAuth2User implements UserDetails {
+public final class SecurityDetails extends DefaultOAuth2User implements UserDetails, AuthenticatedUser {
 
     /**
      * Represents the unique identifier code for a security detail within the {@link SecurityDetails} class.
@@ -38,7 +40,7 @@ public final class SecurityDetails extends DefaultOAuth2User implements UserDeta
      * Represents the username of the security principal.
      * This field stores the unique identifier for a user within the system, typically used for authentication and authorization purposes.
      */
-    @JsonIgnore
+    @Nullable
     private String username;
     /**
      * The password field securely stores the authentication credential for a user.

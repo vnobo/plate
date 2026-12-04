@@ -6,6 +6,7 @@ import {
   Component,
   ComponentRef,
   createComponent,
+  DestroyRef,
   Directive,
   ElementRef,
   EnvironmentInjector,
@@ -21,6 +22,7 @@ import {
 } from '@angular/core';
 import { outputToObservable, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { fromEvent } from 'rxjs';
+import { ConfirmDialogComponent } from './confirm-dialog';
 
 export interface ModalRef {
   title?: string;
@@ -37,6 +39,14 @@ export interface ModalOptions {
   keyboard?: boolean;
   focus?: boolean;
   show?: boolean;
+}
+
+export interface ConfirmOptions {
+  title?: string;
+  message: string;
+  confirmText?: string;
+  cancelText?: string;
+  danger?: boolean;
 }
 
 @Service()
@@ -56,13 +66,43 @@ export class ModalsService {
     });
     document.body.appendChild(this.modalRef.location.nativeElement);
     this.appRef.attachView(this.modalRef.hostView);
+    // Service methods have no injection context, so DestroyRef must be passed explicitly; we take the component's own so it auto-unsubscribes when the modal is destroyed.
     outputToObservable(this.modalRef.instance.dropped)
-      .pipe(takeUntilDestroyed())
+      .pipe(takeUntilDestroyed(this.modalRef.injector.get(DestroyRef)))
       .subscribe(() => {
         this.modalRef?.destroy();
         this.modalRef = null;
       });
     return this.modalRef;
+  }
+
+  /** Opens a Tabler confirm dialog; resolves `true` on confirm, `false` on cancel/dismiss. */
+  confirm(opts: ConfirmOptions): Promise<boolean> {
+    return new Promise<boolean>((resolve) => {
+      let settled = false;
+      const finish = (ok: boolean) => {
+        if (settled) {
+          return;
+        }
+        settled = true;
+        resolve(ok);
+      };
+      const ref = this.create({
+        title: opts.title ?? 'Confirm Action',
+        contentRef: ConfirmDialogComponent,
+        contentInputs: {
+          message: opts.message,
+          confirmText: opts.confirmText ?? 'OK',
+          cancelText: opts.cancelText ?? 'Cancel',
+          danger: opts.danger ?? false,
+          onResult: finish,
+        },
+      });
+      // The Promise executor has no injection context either, so DestroyRef must also be passed explicitly here.
+      outputToObservable(ref.instance.dropped)
+        .pipe(takeUntilDestroyed(ref.injector.get(DestroyRef)))
+        .subscribe(() => finish(false));
+    });
   }
 }
 
@@ -123,6 +163,7 @@ export class TablerModalsInit {
 })
 export class Modals implements OnInit, OnDestroy {
   private _el = inject(ElementRef);
+  private readonly destroyRef = inject(DestroyRef);
 
   modalRef = input.required<ModalRef>();
   dropped = output<void>();
@@ -139,7 +180,7 @@ export class Modals implements OnInit, OnDestroy {
       const myModalAlternative = tabler.Modal.getOrCreateInstance(modalEl, options);
 
       fromEvent(modalEl, 'hidden.bs.modal')
-        .pipe(takeUntilDestroyed())
+        .pipe(takeUntilDestroyed(this.destroyRef))
         .subscribe(() => {
           this.dropped.emit();
         });

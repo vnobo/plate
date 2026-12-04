@@ -31,7 +31,7 @@ export interface DataTablePageEvent {
             <input
               type="text"
               class="form-control"
-              placeholder="搜索..."
+              placeholder="Search..."
               [value]="filterTextValue()"
               (input)="onFilterChange($event)"
             />
@@ -146,7 +146,7 @@ export interface DataTablePageEvent {
               </tr>
             } @empty {
               <tr>
-                <td [attr.colspan]="columns().length" class="text-center py-4">没有找到数据</td>
+                <td [attr.colspan]="columns().length" class="text-center py-4">No data found</td>
               </tr>
             }
           </tbody>
@@ -156,16 +156,17 @@ export interface DataTablePageEvent {
       @if (showPagination()) {
         <div class="card-footer d-flex align-items-center">
           <div class="text-muted">
-            显示第 {{ currentPageIndexValue() * pageSize() + 1 }} -
-            {{ min((currentPageIndexValue() + 1) * pageSize(), filteredData().length) }} 条，共
-            {{ filteredData().length }} 条
+            Showing {{ currentPageIndexValue() * pageSize() + 1 }} -
+            {{ pageEnd() }} of
+            {{ filteredData().length }} entries
           </div>
           <div class="ms-auto">
             <ul class="pagination mb-0">
               <li class="page-item" [class.disabled]="currentPageIndexValue() === 0">
-                <a
+                <button
+                  type="button"
                   class="page-link"
-                  href="javascript:void(0)"
+                  [disabled]="currentPageIndexValue() === 0"
                   (click)="goToPage(currentPageIndexValue() - 1)"
                   aria-label="Previous"
                 >
@@ -184,21 +185,22 @@ export interface DataTablePageEvent {
                     <path stroke="none" d="M0 0h24v24H0z" fill="none"></path>
                     <path d="M15 6l-6 6l6 6"></path>
                   </svg>
-                </a>
+                </button>
               </li>
 
               @for (page of pages(); track $index) {
                 <li class="page-item" [class.active]="page === currentPageIndexValue()">
-                  <a class="page-link" href="javascript:void(0)" (click)="goToPage(page)">{{
+                  <button type="button" class="page-link" (click)="goToPage(page)">{{
                     page + 1
-                  }}</a>
+                  }}</button>
                 </li>
               }
 
               <li class="page-item" [class.disabled]="currentPageIndexValue() === totalPages() - 1">
-                <a
+                <button
+                  type="button"
                   class="page-link"
-                  href="javascript:void(0)"
+                  [disabled]="currentPageIndexValue() === totalPages() - 1"
                   (click)="goToPage(currentPageIndexValue() + 1)"
                   aria-label="Next"
                 >
@@ -217,7 +219,7 @@ export interface DataTablePageEvent {
                     <path stroke="none" d="M0 0h24v24H0z" fill="none"></path>
                     <path d="M9 6l6 6l-6 6"></path>
                   </svg>
-                </a>
+                </button>
               </li>
             </ul>
           </div>
@@ -231,7 +233,7 @@ export interface DataTablePageEvent {
     }
 
     .card {
-      border: 1px solid var(--tblr-border-color);
+      border: 0.0625rem solid var(--tblr-border-color);
       border-radius: var(--tblr-border-radius);
       background: var(--tblr-bg-surface);
       box-shadow: var(--tblr-shadow-card);
@@ -242,10 +244,10 @@ export interface DataTablePageEvent {
       justify-content: space-between;
       align-items: center;
       padding: 0.75rem 1rem;
-      border-bottom: 1px solid var(--tblr-border-color);
+      border-bottom: 0.0625rem solid var(--tblr-border-color);
       background: var(--tblr-bg-surface-secondary);
-      border-top-left-radius: calc(var(--tblr-border-radius) - 1px);
-      border-top-right-radius: calc(var(--tblr-border-radius) - 1px);
+      border-top-left-radius: calc(var(--tblr-border-radius) - 0.0625rem);
+      border-top-right-radius: calc(var(--tblr-border-radius) - 0.0625rem);
     }
 
     .card-title {
@@ -279,10 +281,10 @@ export interface DataTablePageEvent {
       justify-content: space-between;
       align-items: center;
       padding: 0.75rem 1rem;
-      border-top: 1px solid var(--tblr-border-color);
+      border-top: 0.0625rem solid var(--tblr-border-color);
       background: var(--tblr-bg-surface-secondary);
-      border-bottom-left-radius: calc(var(--tblr-border-radius) - 1px);
-      border-bottom-right-radius: calc(var(--tblr-border-radius) - 1px);
+      border-bottom-left-radius: calc(var(--tblr-border-radius) - 0.0625rem);
+      border-bottom-right-radius: calc(var(--tblr-border-radius) - 0.0625rem);
     }
 
     .pagination {
@@ -408,6 +410,10 @@ export class DataTableComponent {
     return Math.ceil(totalItems / pageSize);
   });
 
+  protected readonly pageEnd = computed(() =>
+    Math.min((this.currentPageIndexValue() + 1) * this.pageSize(), this.filteredData().length),
+  );
+
   readonly pages = computed(() => {
     const totalPages = this.totalPages();
     const currentPage = this.currentPageIndexValue();
@@ -470,9 +476,5 @@ export class DataTableComponent {
       pageSize: this.pageSize(),
       length: this.filteredData().length,
     });
-  }
-
-  protected min(a: number, b: number): number {
-    return Math.min(a, b);
   }
 }

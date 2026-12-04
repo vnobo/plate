@@ -1,4 +1,4 @@
-import { Search, UserAuditor } from '@plate/types';
+import { Search, UserAuditor } from '@app/types';
 
 /** Role (maps to the backend Group entity; tree structure linked via pcode) */
 export interface Group extends Search {

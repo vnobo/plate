@@ -9,7 +9,8 @@
   "projects": {
     "ng-plate": {
       "i18n": {
-        "sourceLocale": "zh-Hans"
+        "sourceLocale": { "code": "zh-Hans", "subPath": "" },
+        "locales": { "en-US": "src/locale/messages.en-US.xlf" }
       },
       "projectType": "application",
       "schematics": {
@@ -27,11 +28,7 @@
             "browser": "src/main.ts",
             "tsConfig": "tsconfig.app.json",
             "inlineStyleLanguage": "scss",
-            "allowedCommonJsDependencies": [
-              "dayjs",
-              "dayjs/locale/zh-cn",
-              "dayjs/plugin/isLeapYear"
-            ],
+            "allowedCommonJsDependencies": ["dayjs", "dayjs/locale/zh-cn"],
             "assets": [
               {
                 "glob": "**/*",
@@ -39,21 +36,30 @@
               }
             ],
             "styles": [
-              "node_modules/@tabler/core/dist/css/tabler.css",
-              "node_modules/@tabler/core/dist/css/tabler-themes.css",
-              "node_modules/@tabler/core/dist/css/tabler-socials.css",
-              "src/styles.scss"
+              { "input": "src/styles.scss", "bundleName": "styles" },
+              { "input": "node_modules/@tabler/core/dist/css/tabler.css", "bundleName": "tabler" },
+              {
+                "input": "node_modules/@tabler/core/dist/css/tabler-themes.css",
+                "bundleName": "tabler"
+              },
+              {
+                "input": "node_modules/@tabler/core/dist/css/tabler-socials.css",
+                "bundleName": "tabler"
+              }
             ],
             "scripts": [
-              "node_modules/@tabler/core/dist/js/tabler.js",
-              "node_modules/@tabler/core/dist/js/tabler-theme.js"
+              { "input": "node_modules/@tabler/core/dist/js/tabler.js", "bundleName": "tabler" }
             ],
             "server": "src/main.server.ts",
             "outputMode": "server",
             "ssr": {
               "entry": "src/server.ts"
             },
-            "polyfills": ["@angular/localize/init"]
+            "polyfills": ["@angular/localize/init"],
+            "i18nMissingTranslation": "error",
+            "security": {
+              "allowedHosts": ["localhost", "127.0.0.1"]
+            }
           },
           "configurations": {
             "production": {
@@ -68,8 +74,8 @@
               "budgets": [
                 {
                   "type": "initial",
-                  "maximumWarning": "500kB",
-                  "maximumError": "1MB"
+                  "maximumWarning": "2.25MB",
+                  "maximumError": "2.5MB"
                 },
                 {
                   "type": "anyComponentStyle",
@@ -90,6 +96,9 @@
                   "with": "src/envs/env.dev.ts"
                 }
               ]
+            },
+            "i18n": {
+              "localize": ["zh-Hans", "en-US"]
             }
           },
           "defaultConfiguration": "production"
@@ -108,7 +117,20 @@
           "defaultConfiguration": "development"
         },
         "test": {
-          "builder": "@angular/build:unit-test"
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "runner": "vitest",
+            "polyfills": ["@angular/localize/init"]
+          }
+        },
+        "extract-i18n": {
+          "builder": "@angular/build:extract-i18n",
+          "options": {
+            "buildTarget": "ng-plate:build:production",
+            "outputPath": "src/locale/.generated",
+            "outFile": "messages.xlf",
+            "format": "xlf"
+          }
         }
       }
     }
