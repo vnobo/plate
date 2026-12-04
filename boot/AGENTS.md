@@ -74,7 +74,7 @@ contracts in commons — never reintroduce a `commons → security` import.
 1. Netty (HTTP/2, port 8080) → `LoggerFilter` (audit logging for non-safe methods)
 2. Spring Security: session from Redis-backed WebSession, CSRF cookie validation, `@PreAuthorize`
 3. `WebConfiguration` routes by path prefix: `/rel/**` → `com.plate.boot.relational`, `/sec/**` → `com.plate.boot.security` (prefixes defined in `application.yml` `spring.webflux.properties.path-prefixes`, no `/v1` in the path; API version goes via `x-api-version` header)
-4. Controller → Service (extends `AbstractCache`, Redis caching, event publishing) → Repository (R2DBC `ReactiveCrudRepository` or `DatabaseClient`)
+4. Controller → Service (Spring Cache annotations, Redis caching, event publishing) → Repository (R2DBC `ReactiveCrudRepository` or `DatabaseClient`)
 
 ### Entity Pattern
 
@@ -93,9 +93,8 @@ contracts in commons — never reintroduce a `commons → security` import.
 
 ### Caching
 
-- Services extend `AbstractCache` → `queryWithCache()`, `countWithCache()`
+- Services use Spring Cache annotations (`@Cacheable`, `@CacheEvict`, `@CacheConfig`) over the Redis cache manager; there is no `AbstractCache` base class anymore
 - Redis prefix `plate:caches:`, TTL 10min (5min in tests)
-- Large objects (>256KB prod, >10MB test) skip caching
 
 ### Security
 
@@ -122,6 +121,8 @@ Common columns: UUIDv7 `code` (PK), `tenant_code`, `extend` JSONB, `text_search`
 - Response DTOs (e.g., `UserRes`) must omit sensitive fields like passwords
 - Path prefixes: `/rel` for relational, `/sec` for security endpoints (config-driven via `WebfluxProperties`; no `/v1` path segment)
 - Use `QueryFragment`/`QueryHelper`/`QueryJsonHelper` for all dynamic SQL — never string concatenation
+- Client-visible failures throw `RestServerException.withStatus(HttpStatus.CONFLICT|NOT_FOUND|BAD_REQUEST, …)`;
+  `withMsg(...)` is the 500 default for genuine server errors. Never reintroduce a 500 for a validation/conflict path.
 
 ## Coding Standards (MANDATORY)
 
@@ -142,7 +143,7 @@ ESLint/PMD/Checkstyle/JaCoCo config, no `lint`/`coverage` script, and no CI qual
 
 ## Testing
 
-Tests use **Testcontainers** with real PostgreSQL (`alexbob/postgres` image with zhparser) and Redis containers — no mocking of database/cache. Test config: `platform/src/test/resources/application.yml`. Docker daemon must be running.
+Tests use **Testcontainers** with real PostgreSQL (`ghcr.io/vnobo/postgres` image with zhparser) and Redis containers — no mocking of database/cache. Test config: `platform/src/test/resources/application.yml`. Docker daemon must be running.
 
 Test frameworks: JUnit 5, `StepVerifier` (reactive), `WebTestClient` (WebFlux), Mockito.
 
