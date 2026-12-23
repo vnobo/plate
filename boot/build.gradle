@@ -26,8 +26,6 @@ configure(subprojects) { project ->
                 "BPE_APPEND_JAVA_TOOL_OPTIONS": "-Dfile.encoding=UTF-8 -XX:+HeapDumpOnOutOfMemoryError" +
                         "-Djava.util.logging.manager=org.apache.logging.log4j.jul.LogManager"
         ]
-        // Spring Boot 4.x BootBuildImage has no labels property. OCI metadata labels
-        // are applied by the CI image-publishing workflow instead.
     }
 
     java {
