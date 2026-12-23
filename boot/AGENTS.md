@@ -14,7 +14,7 @@ the root file wins for shared rules; this file only adds backend-specific inform
 ## Project Overview
 
 Single Gradle multi-module build: root project `plate` with one submodule `platform`. Group ID `com.alex.plate`, version
-`4.2.0`. Spring Boot 4.2.0 / WebFlux / R2DBC / Redis, Java 25 with virtual threads.
+`4.2.1`. Spring Boot 4.2.1 / WebFlux / R2DBC / Redis, Java 25 with virtual threads.
 
 ## Common Commands
 
@@ -37,7 +37,7 @@ All commands run from `boot/` directory:
 
 ### Tech Stack
 
-- **Framework**: Spring Boot 4.2.0, Spring WebFlux (reactive, non-blocking on Netty)
+- **Framework**: Spring Boot 4.2.1, Spring WebFlux (reactive, non-blocking on Netty)
 - **Database**: PostgreSQL via R2DBC (reactive), Flyway migrations (V1.0.0–V1.0.5)
 - **Cache/Session**: Redis (cache prefix `plate:caches:`, 10min TTL; session 8h timeout)
 - **Security**: Spring Security (session-based, `@PreAuthorize`), GitHub OAuth2, CSRF cookie tokens
