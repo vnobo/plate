@@ -261,9 +261,7 @@ html:root[data-season='spring'] {
 
   --plate-hero-from: #f9faf7;
   --plate-hero-to: #f8d7da;
-  --plate-hero-title: #3f7f45;
-  --plate-deco-opacity: 0.22;
-}
+  --plate-hero-title: #3f7f45;}
 
 /* SUMMER · Clear Sky — crisp: 16px cards, 10px buttons/inputs, lively blue shadow */
 html:root[data-season='summer'] {
@@ -308,9 +306,7 @@ html:root[data-season='summer'] {
 
   --plate-hero-from: #f7fbfe;
   --plate-hero-to: #fff1cf;
-  --plate-hero-title: #1f6c8e;
-  --plate-deco-opacity: 0.26;
-}
+  --plate-hero-title: #1f6c8e;}
 
 /* AUTUMN · Golden Harvest — squarest & heaviest: 6px cards, 4px buttons/inputs;
    headings switch to LXGW WenKai. Hover deepens instead of lifting. */
@@ -359,9 +355,7 @@ html:root[data-season='autumn'] {
 
   --plate-hero-from: #f8f4ee;
   --plate-hero-to: #e8d3b6;
-  --plate-hero-title: #8a4e2c;
-  --plate-deco-opacity: 0.14;
-}
+  --plate-hero-title: #8a4e2c;}
 
 /* AUTUMN hover: deepen the surface instead of lifting (spec §2.6). */
 html:root[data-season='autumn'] .card:hover {
@@ -413,95 +407,46 @@ html:root[data-season='winter'] {
 
   --plate-hero-from: #ffffff;
   --plate-hero-to: #dce9f3;
-  --plate-hero-title: #2d3742;
-  --plate-deco-opacity: 0.12;
-}
+  --plate-hero-title: #2d3742;}
 
 /* -----------------------------------------------------------------------------
- * 6. Global decoration layer (spec §3.6 / §6.4): absolute, non-interactive,
- *    behind content. Seasons paint their own motif in the login panel.
+ * 6. Login photographic backdrop: full-bleed, non-interactive, behind content.
+ *    Global so component styles stay inside the anyComponentStyle budget; each
+ *    season picks a real photograph with a slow Ken Burns drift.
  * -------------------------------------------------------------------------- */
-.ls-sway {
-  transform-origin: top center;
-  animation: ls-sway 6s ease-in-out infinite;
+.login-shell[data-season='spring'] {
+  --login-season-image: url('/seasons/spring.jpg');
 }
 
-.ls-fall {
-  animation: ls-fall 9s linear infinite;
+.login-shell[data-season='summer'] {
+  --login-season-image: url('/seasons/summer.jpg');
 }
 
-/* Login page background illustration: abstract geometry painted behind the
-   content. Global so component styles stay inside the anyComponentStyle budget;
-   every shape resolves from the active season's tokens. Purely decorative. */
-.login-deco {
+.login-shell[data-season='autumn'] {
+  --login-season-image: url('/seasons/autumn.jpg');
+}
+
+.login-shell[data-season='winter'] {
+  --login-season-image: url('/seasons/winter.jpg');
+}
+
+.login-season-bg {
   position: absolute;
   inset: 0;
   z-index: 0;
-  overflow: hidden;
+  background-image: var(--login-season-image);
+  background-position: center;
+  background-size: cover;
   pointer-events: none;
+  animation: login-bg-drift 32s ease-in-out infinite alternate;
 }
 
-.login-deco-grid {
-  position: absolute;
-  inset: 0;
-  background-image: radial-gradient(circle, color-mix(in srgb, var(--plate-hero-title) 16%, transparent) 1px, transparent 1.4px);
-  background-size: 32px 32px;
-  mask-image: linear-gradient(115deg, #000, transparent 62%);
-  opacity: 0.45;
-}
-
-.login-deco-ring {
-  position: absolute;
-  border: 1px solid color-mix(in srgb, var(--plate-hero-title) 18%, transparent);
-  border-radius: 50%;
-}
-
-.login-deco-ring-a {
-  top: -14rem;
-  right: -10rem;
-  width: 36rem;
-  height: 36rem;
-}
-
-.login-deco-ring-b {
-  top: 3rem;
-  right: -3rem;
-  width: 23rem;
-  height: 23rem;
-  border-color: color-mix(in srgb, var(--plate-primary) 30%, transparent);
-}
-
-.login-deco-orb {
-  position: absolute;
-  border-radius: 50%;
-  filter: blur(2px);
-}
-
-.login-deco-orb-a {
-  top: 6%;
-  right: 4%;
-  width: 28rem;
-  height: 28rem;
-  background: radial-gradient(circle, color-mix(in srgb, var(--tblr-primary) 28%, transparent), transparent 66%);
-}
-
-.login-deco-orb-b {
-  bottom: -10%;
-  left: 10%;
-  width: 30rem;
-  height: 30rem;
-  background: radial-gradient(circle, color-mix(in srgb, var(--plate-accent) 22%, transparent), transparent 68%);
-}
-
-@keyframes ls-sway {
-  50% {
-    transform: rotate(1.5deg);
+@keyframes login-bg-drift {
+  from {
+    transform: scale(1.04) translate3d(-1%, 0, 0);
   }
-}
-
-@keyframes ls-fall {
   to {
-    transform: translateY(16px);
+    transform: scale(1.14) translate3d(1%, -1.5%, 0);
   }
 }
 
