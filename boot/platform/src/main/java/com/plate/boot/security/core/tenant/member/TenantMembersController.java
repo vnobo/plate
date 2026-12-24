@@ -1,7 +1,6 @@
 package com.plate.boot.security.core.tenant.member;
 
 import com.plate.boot.commons.ProgressEvent;
-import com.plate.boot.commons.utils.ContextUtils;
 import com.plate.boot.commons.utils.DatabaseUtils;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -38,9 +37,7 @@ public class TenantMembersController {
      */
     @GetMapping("search")
     public Flux<TenantMemberRes> search(TenantMemberReq request, Pageable pageable) {
-        return ContextUtils.securityDetails().flatMapMany(securityDetails ->
-                this.tenantMembersService.search(request
-                        .securityCode(securityDetails.getTenantCode()), pageable));
+        return this.tenantMembersService.search(request, pageable);
     }
 
     /**
@@ -52,10 +49,7 @@ public class TenantMembersController {
      */
     @GetMapping("page")
     public Mono<PagedModel<TenantMemberRes>> page(TenantMemberReq request, Pageable pageable) {
-        return ContextUtils.securityDetails().flatMap(securityDetails ->
-                        this.tenantMembersService.page(request
-                                .securityCode(securityDetails.getTenantCode()), pageable))
-                .map(PagedModel::new);
+        return this.tenantMembersService.page(request, pageable).map(PagedModel::new);
     }
 
     /**

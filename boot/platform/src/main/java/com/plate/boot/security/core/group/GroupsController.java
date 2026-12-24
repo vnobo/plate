@@ -1,6 +1,5 @@
 package com.plate.boot.security.core.group;
 
-import com.plate.boot.commons.utils.ContextUtils;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
@@ -33,8 +32,7 @@ public class GroupsController {
      */
     @GetMapping("search")
     public Flux<Group> search(GroupReq request, Pageable pageable) {
-        return ContextUtils.securityDetails().flatMapMany(securityDetails ->
-                this.groupsService.search(request.securityCode(securityDetails.getTenantCode()), pageable));
+        return this.groupsService.search(request, pageable);
     }
 
     /**
@@ -46,9 +44,7 @@ public class GroupsController {
      */
     @GetMapping("page")
     public Mono<PagedModel<Group>> page(GroupReq request, Pageable pageable) {
-        return ContextUtils.securityDetails().flatMap(securityDetails ->
-                this.groupsService.page(request.securityCode(securityDetails.getTenantCode()), pageable))
-                .map(PagedModel::new);
+        return this.groupsService.page(request, pageable).map(PagedModel::new);
     }
 
     /**
