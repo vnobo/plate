@@ -2,8 +2,6 @@ package com.plate.boot.security;
 
 import com.plate.boot.commons.utils.BeanUtils;
 import com.plate.boot.commons.utils.ContextUtils;
-import com.plate.boot.security.captcha.CaptchaFilter;
-import com.plate.boot.security.captcha.CaptchaRepository;
 import com.plate.boot.security.oauth2.Oauth2SuccessHandler;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
@@ -98,19 +96,6 @@ public class SecurityConfiguration {
     @Bean
     public PasswordEncoder passwordEncoder() {
         return ContextUtils.createDelegatingPasswordEncoder("bcrypt");
-    }
-
-    /**
-     * Registers the captcha protection filter. It only matches {@code /oauth2/token} requests, so it is
-     * inert for the current Basic/OAuth2 login endpoints, but restoring the bean keeps the protection
-     * wired and verified by {@code ApplicationContextTests}.
-     *
-     * @param captchaRepository the captcha token store
-     * @return the captcha filter bean
-     */
-    @Bean
-    public CaptchaFilter captchaFilter(CaptchaRepository captchaRepository) {
-        return new CaptchaFilter(captchaRepository);
     }
 
     /**
