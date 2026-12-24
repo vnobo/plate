@@ -16,8 +16,8 @@
   color: var(--plate-hero-title);
 }
 
-/* Left rail carries a soft light scrim over the photo so the seasonal copy
-   stays above WCAG AA while the real scenery remains visible behind it. */
+/* Left rail sits on one continuous page-wide scrim (see .login-shell::after),
+   with no divider so the grand scenery reads as a single unbroken scene. */
 .login-art {
   position: relative;
   z-index: 1;
@@ -27,13 +27,6 @@
   gap: 2rem;
   overflow: hidden;
   padding: clamp(2rem, 4vw, 4.5rem);
-  border-right: 1px solid color-mix(in srgb, var(--plate-hero-title) 14%, transparent);
-  background: linear-gradient(
-    100deg,
-    color-mix(in srgb, var(--plate-hero-from) 88%, transparent) 0%,
-    color-mix(in srgb, var(--plate-hero-from) 66%, transparent) 58%,
-    color-mix(in srgb, var(--plate-hero-from) 32%, transparent) 100%
-  );
 }
 
 .login-art-head,
@@ -100,8 +93,7 @@
   font-size: 0.75rem;
 }
 
-/* Generous padding keeps the card from filling the right column; a soft veil
-   keeps the utility bar and card legible over the moving photo. */
+/* Generous padding keeps the card from filling the right column. */
 .login-main {
   position: relative;
   z-index: 1;
@@ -111,11 +103,6 @@
   justify-content: center;
   gap: 1rem;
   padding: clamp(2.5rem, 6vw, 6rem) clamp(1.5rem, 5vw, 5rem);
-  background: linear-gradient(
-    260deg,
-    color-mix(in srgb, var(--plate-hero-from) 78%, transparent) 0%,
-    color-mix(in srgb, var(--plate-hero-from) 46%, transparent) 100%
-  );
 }
 
 /* Utility bar pinned to the top of the task column, not floating above the card. */
@@ -179,8 +166,6 @@
     gap: 0.75rem;
     min-height: 0;
     padding: 1rem 1.25rem;
-    border-right: 0;
-    border-bottom: 1px solid color-mix(in srgb, var(--plate-hero-title) 14%, transparent);
   }
 
   .login-art-copy,

@@ -441,6 +441,22 @@ html:root[data-season='winter'] {
   animation: login-bg-drift 32s ease-in-out infinite alternate;
 }
 
+/* One continuous scrim across the whole shell (z-index 0, under both panels)
+   keeps copy legible without any seam between the two columns. */
+.login-shell::after {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: linear-gradient(
+    100deg,
+    color-mix(in srgb, var(--plate-hero-from) 86%, transparent) 0%,
+    color-mix(in srgb, var(--plate-hero-from) 68%, transparent) 48%,
+    color-mix(in srgb, var(--plate-hero-from) 46%, transparent) 100%
+  );
+  content: '';
+  pointer-events: none;
+}
+
 @keyframes login-bg-drift {
   from {
     transform: scale(1.04) translate3d(-1%, 0, 0);
