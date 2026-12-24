@@ -121,6 +121,14 @@ html:root {
   --tblr-shadow-card: var(--shadow-card);
   --tblr-shadow-card-hover: var(--shadow-hover);
   --tblr-form-control-mobile-font-size: 1rem;
+
+  /* 1.8 moved card/table/modal surfaces to --tblr-fill-*; tint them with each
+     season's surface so the new surfaces stay inside the seasonal palette. */
+  --tblr-fill-quaternary: color-mix(in oklab, var(--tblr-bg-surface-secondary) 55%, var(--tblr-bg-surface));
+  --tblr-fill-tertiary: var(--tblr-bg-surface-secondary);
+
+  /* 1.8 text/link utilities and outline/ghost buttons use --tblr-*-text. */
+  --tblr-primary-text: var(--deep);
 }
 
 /* Primary family of buttons: background / border / hover all use --deep.
@@ -169,6 +177,11 @@ html:root {
  *    outrank any value inherited from <html>. Re-declare at element level with
  *    a season-qualified selector so the three radius steps actually take effect.
  * -------------------------------------------------------------------------- */
+/* 1.8.5 switched, range and strength controls follow --tblr-border-radius-xl. */
+html[data-season] {
+  --tblr-border-radius-xl: var(--radius-input);
+}
+
 html[data-season] .card {
   --tblr-card-border-radius: var(--radius-card);
   border-radius: var(--radius-card);
@@ -205,7 +218,7 @@ html[data-season] .avatar {
  *    hero gradient and seasonal decoration tokens.
  * -------------------------------------------------------------------------- */
 
-/* SPRING · 新生薄雾 — softest: pill buttons, 24px cards, near-invisible shadow */
+/* SPRING · Morning Mist — softest: pill buttons, 24px cards, near-invisible shadow */
 html:root[data-season='spring'] {
   --plate-font-heading: var(--plate-font-sans);
   --plate-heading-weight: 600;
@@ -231,7 +244,7 @@ html:root[data-season='spring'] {
   --tblr-link-hover-color: #2f6334;
   --tblr-focus-ring-color: rgba(63, 127, 69, 0.22);
 
-  --tblr-success: #3e8e63;
+  --tblr-success: #337a54;
   --tblr-success-fg: #ffffff;
   --tblr-info: #2679a0;
   --tblr-info-fg: #ffffff;
@@ -252,7 +265,7 @@ html:root[data-season='spring'] {
   --plate-deco-opacity: 0.22;
 }
 
-/* SUMMER · 晴空海风 — crisp: 16px cards, 10px buttons/inputs, lively blue shadow */
+/* SUMMER · Clear Sky — crisp: 16px cards, 10px buttons/inputs, lively blue shadow */
 html:root[data-season='summer'] {
   --plate-font-heading: var(--plate-font-sans);
   --plate-heading-weight: 600;
@@ -278,7 +291,7 @@ html:root[data-season='summer'] {
   --tblr-link-hover-color: #1c5c7a;
   --tblr-focus-ring-color: rgba(38, 121, 160, 0.22);
 
-  --tblr-success: #28b998;
+  --tblr-success: #0e7f66;
   --tblr-success-fg: #ffffff;
   --tblr-info: #2679a0;
   --tblr-info-fg: #ffffff;
@@ -299,7 +312,7 @@ html:root[data-season='summer'] {
   --plate-deco-opacity: 0.26;
 }
 
-/* AUTUMN · 黄昏丰收 — squarest & heaviest: 6px cards, 4px buttons/inputs;
+/* AUTUMN · Golden Harvest — squarest & heaviest: 6px cards, 4px buttons/inputs;
    headings switch to LXGW WenKai. Hover deepens instead of lifting. */
 html:root[data-season='autumn'] {
   /* Only the heading family is seasonal (spec §2.3): WenKai for autumn titles,
@@ -329,7 +342,7 @@ html:root[data-season='autumn'] {
   --tblr-link-hover-color: #7d4835;
   --tblr-focus-ring-color: rgba(154, 90, 68, 0.2);
 
-  --tblr-success: #6f8a3e;
+  --tblr-success: #5c7330;
   --tblr-success-fg: #ffffff;
   --tblr-info: #9a5a44;
   --tblr-info-fg: #ffffff;
@@ -356,7 +369,7 @@ html:root[data-season='autumn'] .card:hover {
   box-shadow: var(--shadow-hover);
 }
 
-/* WINTER · 落雪清寂 — roundest & most diffuse: 28px cards, pill buttons,
+/* WINTER · Quiet Snow — roundest & most diffuse: 28px cards, pill buttons,
    16px inputs, almost invisible shadow; depth comes from surface contrast. */
 html:root[data-season='winter'] {
   --plate-font-heading: var(--plate-font-sans);
@@ -383,11 +396,11 @@ html:root[data-season='winter'] {
   --tblr-link-hover-color: #455a70;
   --tblr-focus-ring-color: rgba(90, 115, 140, 0.18);
 
-  --tblr-success: #3e8e63;
+  --tblr-success: #337a54;
   --tblr-success-fg: #ffffff;
   --tblr-info: #5a738c;
   --tblr-info-fg: #ffffff;
-  --tblr-warning: #a5781f;
+  --tblr-warning: #c08d2c;
   --tblr-warning-fg: #2a1c00;
   --tblr-danger: #b4453a;
   --tblr-danger-fg: #ffffff;
