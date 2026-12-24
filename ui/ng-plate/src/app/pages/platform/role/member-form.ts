@@ -1,7 +1,7 @@
-import { Component, DestroyRef, computed, inject, input, signal } from '@angular/core';
+import { Component, ElementRef, DestroyRef, computed, inject, input, signal } from '@angular/core';
 import { HttpClient, httpResource } from '@angular/common/http';
 import { FormField, form, required, submit } from '@angular/forms/signals';
-import { MessageService } from '@app/plugins';
+import { closeContainingModal, MessageService } from '@app/plugins';
 import { outputToObservable, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { delay, tap } from 'rxjs';
 import { GroupMember } from './role.types';
@@ -13,7 +13,7 @@ import { environment } from '@envs/env';
   imports: [FormField],
   template: `
     <div class="container-fluid">
-      <form (ngSubmit)="onSubmit()" class="form-wrapper">
+      <form novalidate (submit)="$event.preventDefault(); onSubmit()" class="form-wrapper">
         @if (usersResource.isLoading()) {
           <div class="text-center py-2 text-secondary">Loading users...</div>
         }
@@ -56,6 +56,7 @@ export class MemberForm {
   private readonly _http = inject(HttpClient);
   private readonly _message = inject(MessageService);
   private readonly _destroyRef = inject(DestroyRef);
+  private readonly _el = inject(ElementRef);
 
   isSubmitting = signal(false);
 
@@ -104,9 +105,6 @@ export class MemberForm {
   }
 
   private closeModal() {
-    const el = document.getElementById('exampleModal');
-    if (el) {
-      tabler?.Modal?.getOrCreateInstance(el)?.hide();
-    }
+    closeContainingModal(this._el.nativeElement);
   }
 }

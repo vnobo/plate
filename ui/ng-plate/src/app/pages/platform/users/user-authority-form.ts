@@ -41,7 +41,7 @@ import { environment } from '@envs/env';
         }
       </div>
 
-      <form (ngSubmit)="onSubmit()" class="form-wrapper border-top pt-3">
+      <form novalidate (submit)="$event.preventDefault(); onSubmit()" class="form-wrapper border-top pt-3">
         <div class="mb-3">
           <label class="form-label" for="authority">Authority Code *</label>
           <input

@@ -654,6 +654,54 @@
         <source>第 <x id="PAGE" equiv-text="page"/> 页</source>
         <target>Page <x id="PAGE" equiv-text="page"/></target>
       </trans-unit>
+      <trans-unit id="authLock.title" datatype="html">
+        <source>账户已锁定</source>
+        <target>Account locked</target>
+      </trans-unit>
+      <trans-unit id="authLock.subtitle" datatype="html">
+        <source>请输入密码以解锁账户</source>
+        <target>Enter your password to unlock this account</target>
+      </trans-unit>
+      <trans-unit id="authLock.passwordLabel" datatype="html">
+        <source>密码</source>
+        <target>Password</target>
+      </trans-unit>
+      <trans-unit id="authLock.passwordPlaceholder" datatype="html">
+        <source>请输入密码</source>
+        <target>Enter password</target>
+      </trans-unit>
+      <trans-unit id="authLock.passwordRequired" datatype="html">
+        <source>请输入密码</source>
+        <target>Please enter your password</target>
+      </trans-unit>
+      <trans-unit id="authLock.passwordMaxLength" datatype="html">
+        <source>密码不能超过 64 个字符</source>
+        <target>Password cannot exceed 64 characters</target>
+      </trans-unit>
+      <trans-unit id="authLock.unlock" datatype="html">
+        <source>解锁</source>
+        <target>Unlock</target>
+      </trans-unit>
+      <trans-unit id="authLock.unlocking" datatype="html">
+        <source>解锁中...</source>
+        <target>Unlocking...</target>
+      </trans-unit>
+      <trans-unit id="authLock.switchAccount" datatype="html">
+        <source>使用其他账户登录</source>
+        <target>Sign in with another account</target>
+      </trans-unit>
+      <trans-unit id="authLock.invalidPassword" datatype="html">
+        <source>密码错误，请重试</source>
+        <target>Incorrect password, please try again</target>
+      </trans-unit>
+      <trans-unit id="authLock.networkError" datatype="html">
+        <source>无法连接服务器，请检查网络后重试</source>
+        <target>Cannot connect to the server, please check your network and try again</target>
+      </trans-unit>
+      <trans-unit id="authLock.unlockFailed" datatype="html">
+        <source>解锁失败，请稍后重试</source>
+        <target>Unlock failed, please try again later</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

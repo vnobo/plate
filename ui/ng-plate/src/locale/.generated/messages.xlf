@@ -177,144 +177,228 @@
           <context context-type="linenumber">25</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="authLock.title" datatype="html">
+        <source>账户已锁定</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/pages/passport/auth-lock/auth-lock.html</context>
+          <context context-type="linenumber">17,18</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authLock.subtitle" datatype="html">
+        <source>请输入密码以解锁账户</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/pages/passport/auth-lock/auth-lock.html</context>
+          <context context-type="linenumber">18,19</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authLock.passwordLabel" datatype="html">
+        <source>密码</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/pages/passport/auth-lock/auth-lock.html</context>
+          <context context-type="linenumber">24,25</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authLock.passwordPlaceholder" datatype="html">
+        <source>请输入密码</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/pages/passport/auth-lock/auth-lock.html</context>
+          <context context-type="linenumber">52</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authLock.unlocking" datatype="html">
+        <source>解锁中...</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/pages/passport/auth-lock/auth-lock.html</context>
+          <context context-type="linenumber">78,80</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authLock.unlock" datatype="html">
+        <source>解锁</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/pages/passport/auth-lock/auth-lock.html</context>
+          <context context-type="linenumber">80,82</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authLock.switchAccount" datatype="html">
+        <source>使用其他账户登录</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/pages/passport/auth-lock/auth-lock.html</context>
+          <context context-type="linenumber">85,88</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authLock.passwordRequired" datatype="html">
+        <source>请输入密码</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/pages/passport/auth-lock/auth-lock.ts</context>
+          <context context-type="linenumber">31</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authLock.passwordMaxLength" datatype="html">
+        <source>密码不能超过 64 个字符</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/pages/passport/auth-lock/auth-lock.ts</context>
+          <context context-type="linenumber">32</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authLock.networkError" datatype="html">
+        <source>无法连接服务器，请检查网络后重试</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/pages/passport/auth-lock/auth-lock.ts</context>
+          <context context-type="linenumber">99</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authLock.invalidPassword" datatype="html">
+        <source>密码错误，请重试</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/pages/passport/auth-lock/auth-lock.ts</context>
+          <context context-type="linenumber">102</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authLock.unlockFailed" datatype="html">
+        <source>解锁失败，请稍后重试</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/pages/passport/auth-lock/auth-lock.ts</context>
+          <context context-type="linenumber">104</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="loginArtSub" datatype="html">
         <source> Plate 多租户管理平台 —— 账号、权限、组织与数据，一处贯通。 </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/pages/passport/login/login.html</context>
-          <context context-type="linenumber">186,187</context>
+          <context context-type="linenumber">30,31</context>
         </context-group>
       </trans-unit>
       <trans-unit id="loginArtFoot" datatype="html">
         <source>© 2026 Plate Platform</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/pages/passport/login/login.html</context>
-          <context context-type="linenumber">190,193</context>
+          <context context-type="linenumber">34,37</context>
         </context-group>
       </trans-unit>
       <trans-unit id="loginTitle" datatype="html">
         <source>登录您的账户</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/pages/passport/login/login.html</context>
-          <context context-type="linenumber">201,202</context>
+          <context context-type="linenumber">45,46</context>
         </context-group>
       </trans-unit>
       <trans-unit id="loginFormLabel" datatype="html">
         <source>登录表单</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/pages/passport/login/login.html</context>
-          <context context-type="linenumber">209</context>
+          <context context-type="linenumber">53</context>
         </context-group>
       </trans-unit>
       <trans-unit id="loginUsernameLabel" datatype="html">
         <source>手机号或邮箱</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/pages/passport/login/login.html</context>
-          <context context-type="linenumber">233,235</context>
+          <context context-type="linenumber">77,79</context>
         </context-group>
       </trans-unit>
       <trans-unit id="loginUsernamePlaceholder" datatype="html">
         <source>手机号或邮箱</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/pages/passport/login/login.html</context>
-          <context context-type="linenumber">240</context>
+          <context context-type="linenumber">84</context>
         </context-group>
       </trans-unit>
       <trans-unit id="loginForgotComingSoon" datatype="html">
         <source>即将推出</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/pages/passport/login/login.html</context>
-          <context context-type="linenumber">267</context>
+          <context context-type="linenumber">111</context>
         </context-group>
       </trans-unit>
       <trans-unit id="loginForgotPassword" datatype="html">
         <source> 忘记密码？ </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/pages/passport/login/login.html</context>
-          <context context-type="linenumber">269,270</context>
+          <context context-type="linenumber">113,114</context>
         </context-group>
       </trans-unit>
       <trans-unit id="loginPasswordLabel" datatype="html">
         <source>密码</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/pages/passport/login/login.html</context>
-          <context context-type="linenumber">296,298</context>
+          <context context-type="linenumber">140,142</context>
         </context-group>
       </trans-unit>
       <trans-unit id="loginPasswordPlaceholder" datatype="html">
         <source>密码</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/pages/passport/login/login.html</context>
-          <context context-type="linenumber">303</context>
+          <context context-type="linenumber">147</context>
         </context-group>
       </trans-unit>
       <trans-unit id="loginSigningIn" datatype="html">
         <source>登录中...</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/pages/passport/login/login.html</context>
-          <context context-type="linenumber">387,388</context>
+          <context context-type="linenumber">232,233</context>
         </context-group>
       </trans-unit>
       <trans-unit id="loginSignIn" datatype="html">
         <source>登录</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/pages/passport/login/login.html</context>
-          <context context-type="linenumber">389,391</context>
+          <context context-type="linenumber">234,236</context>
         </context-group>
       </trans-unit>
       <trans-unit id="loginOrDivider" datatype="html">
         <source>或</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/pages/passport/login/login.html</context>
-          <context context-type="linenumber">397</context>
+          <context context-type="linenumber">242</context>
         </context-group>
       </trans-unit>
       <trans-unit id="loginGithubComingSoon" datatype="html">
         <source>即将推出</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/pages/passport/login/login.html</context>
-          <context context-type="linenumber">406,407</context>
+          <context context-type="linenumber">251,252</context>
         </context-group>
       </trans-unit>
       <trans-unit id="loginGithubSignIn" datatype="html">
         <source>使用 Github 登录</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/pages/passport/login/login.html</context>
-          <context context-type="linenumber">420,422</context>
+          <context context-type="linenumber">265,267</context>
         </context-group>
       </trans-unit>
       <trans-unit id="loginWechatComingSoon" datatype="html">
         <source>即将推出</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/pages/passport/login/login.html</context>
-          <context context-type="linenumber">430,431</context>
+          <context context-type="linenumber">275,276</context>
         </context-group>
       </trans-unit>
       <trans-unit id="loginWechatSignIn" datatype="html">
         <source>使用 WeChat 登录</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/pages/passport/login/login.html</context>
-          <context context-type="linenumber">447,449</context>
+          <context context-type="linenumber">292,294</context>
         </context-group>
       </trans-unit>
       <trans-unit id="loginNoAccount" datatype="html">
         <source>还没有账户？ </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/pages/passport/login/login.html</context>
-          <context context-type="linenumber">452,454</context>
+          <context context-type="linenumber">297,299</context>
         </context-group>
       </trans-unit>
       <trans-unit id="loginSignupComingSoon" datatype="html">
         <source>即将推出</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/pages/passport/login/login.html</context>
-          <context context-type="linenumber">459</context>
+          <context context-type="linenumber">304</context>
         </context-group>
       </trans-unit>
       <trans-unit id="loginSignUp" datatype="html">
         <source> 立即注册 </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/pages/passport/login/login.html</context>
-          <context context-type="linenumber">461,462</context>
+          <context context-type="linenumber">306,307</context>
         </context-group>
       </trans-unit>
       <trans-unit id="loginSeasonSpringLabel" datatype="html">

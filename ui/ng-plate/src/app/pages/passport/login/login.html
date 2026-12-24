@@ -159,9 +159,10 @@
                 "
                 aria-describedby="password-error"
               />
+              <!-- .input-icon-addon sets pointer-events: none in Tabler; pe-auto makes the toggle clickable. -->
               <button
                 type="button"
-                class="input-icon-addon border-0 bg-transparent p-0 text-secondary"
+                class="input-icon-addon pe-auto border-0 bg-transparent p-0 text-secondary"
                 tabindex="3"
                 [attr.aria-label]="passwordToggleLabel()"
                 [attr.aria-pressed]="passwordFieldTextType()"
