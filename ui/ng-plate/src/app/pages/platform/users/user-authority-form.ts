@@ -15,13 +15,13 @@ import { environment } from '@envs/env';
       <div class="mb-3">
         @if (authoritiesResource.isLoading()) {
           <div class="text-center py-3">
-            <div class="spinner-border spinner-border-sm text-muted" role="status">
+            <div class="spinner-border spinner-border-sm text-secondary" role="status">
               <span class="visually-hidden">Loading...</span>
             </div>
-            <span class="ms-2 text-muted">Loading authorities...</span>
+            <span class="ms-2 text-secondary">Loading authorities...</span>
           </div>
         } @else if (authorities().length === 0) {
-          <div class="text-muted text-center py-3">This user has no directly assigned authorities yet</div>
+          <div class="text-secondary text-center py-3">This user has no directly assigned authorities yet</div>
         } @else {
           <div class="list-group list-group-flush">
             @for (item of authorities(); track item.code) {

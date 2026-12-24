@@ -159,9 +159,9 @@ const FALLBACK_ICON = svg(
         width: 1.75rem;
         height: 1.75rem;
         margin-right: 0.5rem;
-        border-radius: 0.375rem;
-        background: var(--tblr-primary, #066fd1);
-        color: #fff;
+        border-radius: var(--radius-btn);
+        background: var(--deep);
+        color: var(--color-on-deep, #fff);
         font-weight: 700;
       }
 
@@ -184,9 +184,9 @@ const FALLBACK_ICON = svg(
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        border-radius: 0.3rem;
-        background: var(--tblr-primary-lt, rgba(6, 111, 209, 0.12));
-        color: var(--tblr-primary, #066fd1);
+        border-radius: var(--radius-input);
+        background: color-mix(in oklab, var(--tblr-primary) 18%, transparent);
+        color: var(--deep);
         font-size: 0.75rem;
         font-weight: 700;
         line-height: 1;

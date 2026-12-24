@@ -15,7 +15,7 @@ import { environment } from '@envs/env';
     <div class="container-fluid">
       <form (ngSubmit)="onSubmit()" class="form-wrapper">
         @if (usersResource.isLoading()) {
-          <div class="text-center py-2 text-muted">Loading users...</div>
+          <div class="text-center py-2 text-secondary">Loading users...</div>
         }
         <div class="mb-3">
           <label class="form-label" for="userCode">Select User *</label>

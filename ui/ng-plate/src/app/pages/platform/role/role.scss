@@ -26,14 +26,16 @@
   background-color: color-mix(in srgb, var(--tblr-primary) 6%, transparent);
 }
 
+/* Two-layer primary: --deep carries the white text (AA in all four seasons),
+   matching the global .btn-primary remap. */
 .role-tree-node.active {
-  background-color: var(--tblr-primary);
-  color: #fff;
-  border-left-color: rgba(255, 255, 255, 0.65);
+  background-color: var(--deep);
+  color: var(--color-on-deep, #fff);
+  border-left-color: color-mix(in srgb, var(--color-on-deep, #fff) 65%, transparent);
 }
 
 .role-tree-node.active .role-tree-desc {
-  color: rgba(255, 255, 255, 0.8);
+  color: color-mix(in srgb, var(--color-on-deep, #fff) 80%, transparent);
 }
 
 .role-tree-caret {
@@ -92,13 +94,13 @@
   justify-content: space-between;
   gap: 0.5rem;
   padding: 0.5rem 0.75rem;
-  background: var(--tblr-bg-surface-secondary, #f1f5f9);
+  background: var(--tblr-bg-surface-secondary);
   border: 0.0625rem solid var(--tblr-border-color);
-  border-radius: 0.5rem;
+  border-radius: var(--radius-input);
 }
 
 .authority-chip code {
   font-size: 0.8125rem;
-  color: var(--tblr-primary);
+  color: var(--deep);
   word-break: break-all;
 }

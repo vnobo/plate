@@ -1,15 +1,15 @@
 <div class="page-header d-print-none">
-  <div class="row align-items-center">
+  <div class="row g-2 align-items-center">
     <div class="col">
       <div class="page-pretitle">System Management</div>
       <h2 class="page-title">Tenant Management</h2>
     </div>
-    <div class="col-auto ms-auto">
+    <div class="col-auto ms-auto d-print-none">
       <div class="btn-list">
-        <button class="btn btn-primary" (click)="createTenant()">
+        <button class="btn btn-primary" type="button" (click)="createTenant()">
           <svg
             xmlns="http://www.w3.org/2000/svg"
-            class="icon icon-tabler icon-tabler-plus"
+            class="icon"
             width="24"
             height="24"
             viewBox="0 0 24 24"
@@ -18,6 +18,7 @@
             fill="none"
             stroke-linecap="round"
             stroke-linejoin="round"
+            aria-hidden="true"
           >
             <path stroke="none" d="M0 0h24v24H0z" fill="none"></path>
             <path d="M12 5l0 14"></path>
@@ -117,45 +118,51 @@
 <div class="card">
   <div class="card-header">
     <h3 class="card-title">Tenant List</h3>
-    <div class="card-actions">
-      <div class="input-icon">
-        <input
-          type="text"
-          placeholder="Search tenant name..."
-          [value]="searchKeyword()"
-          (input)="onSearchChange($event)"
-          class="form-control"
-          aria-label="Search tenant name"
-        />
-        <span class="input-icon-addon">
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            class="icon"
-            width="24"
-            height="24"
-            viewBox="0 0 24 24"
-            stroke-width="2"
-            stroke="currentColor"
-            fill="none"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <path stroke="none" d="M0 0h24v24H0z" fill="none"></path>
-            <path d="M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0"></path>
-            <path d="M21 21l-6 -6"></path>
-          </svg>
-        </span>
+  </div>
+
+  <div class="card-body border-bottom py-3">
+    <div class="row g-2 align-items-center">
+      <div class="col-12 col-sm-4">
+        <div class="input-icon">
+          <input
+            type="text"
+            placeholder="Search tenant name..."
+            [value]="searchKeyword()"
+            (input)="onSearchChange($event)"
+            class="form-control"
+            aria-label="Search tenant name"
+          />
+          <span class="input-icon-addon">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              class="icon"
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              stroke-width="2"
+              stroke="currentColor"
+              fill="none"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path stroke="none" d="M0 0h24v24H0z" fill="none"></path>
+              <path d="M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0"></path>
+              <path d="M21 21l-6 -6"></path>
+            </svg>
+          </span>
+        </div>
       </div>
     </div>
   </div>
 
   <div class="table-responsive">
     @if (isLoading()) {
-      <div class="text-center py-4">
-        <div class="spinner-border spinner-border-sm text-muted" role="status">
+      <div class="text-center py-4 text-secondary">
+        <div class="spinner-border spinner-border-sm" role="status">
           <span class="visually-hidden">Loading...</span>
         </div>
-        <span class="ms-2 text-muted">Loading...</span>
+        <span class="ms-2">Loading...</span>
       </div>
     } @else {
       <table class="table card-table table-vcenter text-nowrap datatable">
@@ -177,13 +184,13 @@
               <td>{{ tenant.createdAt | date: 'yyyy-MM-dd HH:mm' }}</td>
               <td>
                 <div class="btn-list flex-nowrap">
-                  <button class="btn btn-outline-secondary btn-sm" (click)="openMembersForm(tenant)">
+                  <button type="button" class="btn btn-outline-secondary btn-sm" (click)="openMembersForm(tenant)">
                     Members
                   </button>
-                  <button class="btn btn-outline-primary btn-sm" (click)="editTenant(tenant)">
+                  <button type="button" class="btn btn-outline-primary btn-sm" (click)="editTenant(tenant)">
                     Edit
                   </button>
-                  <button class="btn btn-outline-danger btn-sm" (click)="onDelete(tenant)">
+                  <button type="button" class="btn btn-outline-danger btn-sm" (click)="onDelete(tenant)">
                     Delete
                   </button>
                 </div>
@@ -191,7 +198,7 @@
             </tr>
           } @empty {
             <tr>
-              <td colspan="5" class="text-center text-muted py-4">No tenant data</td>
+              <td colspan="5" class="text-center text-secondary py-4">No tenant data</td>
             </tr>
           }
         </tbody>

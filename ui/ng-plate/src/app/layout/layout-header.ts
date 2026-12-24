@@ -178,7 +178,7 @@ const TYPE_PRIORITY: NoticeType[] = ['system', 'mention', 'comment', 'like'];
               <path d="M9 17v1a3 3 0 0 0 6 0v-1" />
             </svg>
             @if (unreadCount() > 0) {
-              <span class="badge bg-red"></span>
+              <span class="badge bg-danger"></span>
             }
           </button>
 
@@ -270,8 +270,8 @@ const TYPE_PRIORITY: NoticeType[] = ['system', 'mention', 'comment', 'like'];
                               fill="none"
                               stroke-linecap="round"
                               stroke-linejoin="round"
-                              [class.text-yellow]="item.starred"
-                              [class.text-muted]="!item.starred"
+                              [class.text-warning]="item.starred"
+                              [class.text-secondary]="!item.starred"
                             >
                               <path stroke="none" d="M0 0h24v24H0z" fill="none" />
                               <path

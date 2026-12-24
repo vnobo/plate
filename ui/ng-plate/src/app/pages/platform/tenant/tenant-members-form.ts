@@ -16,13 +16,13 @@ import { environment } from '@envs/env';
       <div class="mb-3">
         @if (membersResource.isLoading()) {
           <div class="text-center py-3">
-            <div class="spinner-border spinner-border-sm text-muted" role="status">
+            <div class="spinner-border spinner-border-sm text-secondary" role="status">
               <span class="visually-hidden">Loading...</span>
             </div>
-            <span class="ms-2 text-muted">Loading members...</span>
+            <span class="ms-2 text-secondary">Loading members...</span>
           </div>
         } @else if (memberRows().length === 0) {
-          <div class="text-muted text-center py-3">This tenant has no members yet</div>
+          <div class="text-secondary text-center py-3">This tenant has no members yet</div>
         } @else {
           <div class="list-group list-group-flush">
             @for (row of memberRows(); track row.member.code) {
@@ -31,7 +31,7 @@ import { environment } from '@envs/env';
                   {{ (row.displayName || '?').slice(0, 1) }}
                 </span>
                 <div class="flex-fill min-w-0">
-                  <div class="fw-5 text-truncate">{{ row.displayName }}</div>
+                  <div class="fw-medium text-truncate">{{ row.displayName }}</div>
                   <div class="text-secondary small text-truncate">
                     @if (row.user) {
                       {{ row.user.username }}
@@ -61,9 +61,9 @@ import { environment } from '@envs/env';
         <div class="mb-3">
           <label class="form-label" for="userCode">Select User *</label>
           @if (usersResource.isLoading()) {
-            <div class="text-muted small">Loading users...</div>
+            <div class="text-secondary small">Loading users...</div>
           } @else if (candidates().length === 0) {
-            <div class="text-muted small">All users are already members of this tenant</div>
+            <div class="text-secondary small">All users are already members of this tenant</div>
           }
           <select class="form-select" id="userCode" [formField]="memberForm.userCode">
             <option value="">— Please select —</option>
