@@ -1,7 +1,5 @@
 package com.plate.boot.commons.base;
 
-import com.plate.boot.security.core.UserAuditorAware;
-
 import java.io.Serializable;
 import java.util.UUID;
 
@@ -12,7 +10,7 @@ import java.util.UUID;
  * <p>
  * The {@code UserAuditor} is part of the shared kernel so that every module can use it as an
  * audit field type without depending on the security module. Conversion from authentication or
- * user entities is performed by the security module via the {@link UserAuditorAware}.
+ * user entities is performed by the security module via the { UserAuditorAware}.
  *
  * @see Serializable The record implements Serializable for potential persistence or distributed computing needs.
  */
