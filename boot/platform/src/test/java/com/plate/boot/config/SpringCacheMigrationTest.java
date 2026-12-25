@@ -4,7 +4,7 @@ import com.plate.boot.relational.dictionaries.DictionariesService;
 import com.plate.boot.relational.logger.LoggersService;
 import com.plate.boot.relational.menus.MenusService;
 import com.plate.boot.security.SecurityManager;
-import com.plate.boot.security.core.UserAuditorAware;
+import com.plate.boot.security.core.UserAuditorProvider;
 import com.plate.boot.security.core.group.GroupsService;
 import com.plate.boot.security.core.group.authority.GroupAuthoritiesService;
 import com.plate.boot.security.core.group.member.GroupMembersService;
@@ -34,7 +34,7 @@ class SpringCacheMigrationTest {
             MenusService.class, "menus",
             LoggersService.class, "loggers",
             DictionariesService.class, "dictionaries",
-            UserAuditorAware.class, "user-auditors");
+            UserAuditorProvider.class, "user-auditors");
 
     private static final Map<Class<?>, String[]> READS = Map.of(
             GroupsService.class, new String[]{"search", "page"},
@@ -45,7 +45,7 @@ class SpringCacheMigrationTest {
             LoggersService.class, new String[]{"search", "page"},
             DictionariesService.class, new String[]{"search", "page", "findByType",
                     "findEnabledByType", "findChildren"},
-            UserAuditorAware.class, new String[]{"loadByCode"});
+            UserAuditorProvider.class, new String[]{"loadByCode"});
 
     private static final Map<Class<?>, String[]> WRITES = Map.of(
             SecurityManager.class, new String[]{"updatePassword", "bindOauth2"},

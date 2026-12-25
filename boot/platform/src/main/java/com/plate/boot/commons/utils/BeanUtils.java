@@ -27,7 +27,7 @@ import java.util.stream.Collectors;
 
 /**
  * Utility methods for bean/map conversion, JSON-path extraction, and serialization of
- * {@link com.plate.boot.security.core.UserAuditor} fields on entities.
+ * {@link UserAuditor} fields on entities.
  * <p>
  * Provides helpers to copy properties between objects, convert a bean into a {@link Map}, serialize
  * a bean to bytes, and resolve a value from a JSON structure by path. It is a Spring {@code @Component}
