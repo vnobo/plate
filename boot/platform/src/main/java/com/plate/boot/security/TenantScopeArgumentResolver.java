@@ -1,4 +1,4 @@
-package com.plate.boot.security.core;
+package com.plate.boot.security;
 
 import com.plate.boot.commons.base.AbstractEntity;
 import com.plate.boot.commons.base.AuthenticatedUser;
@@ -23,9 +23,9 @@ import static com.plate.boot.commons.utils.ContextUtils.RULE_ADMINISTRATORS;
  * System administrators leave {@code securityCode} unset so queries can span all tenants,
  * optionally narrowed by an explicit {@code tenantCode} parameter.
  */
-public final class TenantScopeArgumentResolver extends ModelAttributeMethodArgumentResolver {
+final class TenantScopeArgumentResolver extends ModelAttributeMethodArgumentResolver {
 
-    public TenantScopeArgumentResolver() {
+    TenantScopeArgumentResolver() {
         super(ReactiveAdapterRegistry.getSharedInstance(), true);
     }
 

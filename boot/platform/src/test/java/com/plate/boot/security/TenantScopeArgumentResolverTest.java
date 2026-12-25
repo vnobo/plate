@@ -1,7 +1,6 @@
 package com.plate.boot.security;
 
 import com.plate.boot.commons.base.AuthenticatedUser;
-import com.plate.boot.security.core.TenantScopeArgumentResolver;
 import com.plate.boot.security.core.user.UserReq;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;

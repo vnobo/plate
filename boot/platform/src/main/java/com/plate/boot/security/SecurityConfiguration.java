@@ -2,7 +2,6 @@ package com.plate.boot.security;
 
 import com.plate.boot.commons.utils.BeanUtils;
 import com.plate.boot.commons.utils.ContextUtils;
-import com.plate.boot.security.core.TenantScopeArgumentResolver;
 import com.plate.boot.security.oauth2.Oauth2SuccessHandler;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
