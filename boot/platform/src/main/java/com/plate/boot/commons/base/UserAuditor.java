@@ -1,5 +1,7 @@
 package com.plate.boot.commons.base;
 
+import com.plate.boot.security.core.UserAuditorAware;
+
 import java.io.Serializable;
 import java.util.UUID;
 
@@ -10,7 +12,7 @@ import java.util.UUID;
  * <p>
  * The {@code UserAuditor} is part of the shared kernel so that every module can use it as an
  * audit field type without depending on the security module. Conversion from authentication or
- * user entities is performed by the security module via {@link #of(UUID, String)}.
+ * user entities is performed by the security module via the {@link UserAuditorAware}.
  *
  * @see Serializable The record implements Serializable for potential persistence or distributed computing needs.
  */
@@ -33,8 +35,8 @@ public record UserAuditor(UUID code, String name, UUID tenantCode) implements Se
      * @param name The full name of the user for personal identification in audits.
      * @return A new instance of {@link UserAuditor} populated with the provided user details.
      */
-    public static UserAuditor of(UUID code, String name) {
-        return new UserAuditor(code, name);
+    public static UserAuditor of(UUID code, String name, UUID tenantCode) {
+        return new UserAuditor(code, name, tenantCode);
     }
 
     /**
@@ -45,7 +47,7 @@ public record UserAuditor(UUID code, String name, UUID tenantCode) implements Se
      * @throws NullPointerException if the provided code is null.
      */
     public static UserAuditor withCode(UUID code) {
-        return of(code, null);
+        return of(code, null, null);
     }
 
     /**

@@ -39,6 +39,6 @@ public class UserAuditorProvider implements AuditorProvider {
             return Mono.empty();
         }
         return this.usersRepository.findByCode(code)
-                .map(user -> UserAuditor.of(user.getCode(), user.getName()));
+                .map(user -> UserAuditor.of(user.getCode(), user.getName(), user.getTenantCode()));
     }
 }
