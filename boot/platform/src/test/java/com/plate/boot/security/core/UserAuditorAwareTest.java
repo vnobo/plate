@@ -1,10 +1,12 @@
 package com.plate.boot.security.core;
 
-import com.plate.boot.security.SecurityDetails;
+import com.plate.boot.commons.base.AbstractEntity;
+import com.plate.boot.commons.base.AuthenticatedUser;
 import com.plate.boot.commons.base.UserAuditor;
+import com.plate.boot.security.SecurityDetails;
 import com.plate.boot.security.core.user.User;
-import com.plate.boot.security.core.user.UsersRepository;
 import org.junit.jupiter.api.Test;
+import org.springframework.data.relational.core.sql.SqlIdentifier;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.ReactiveSecurityContextHolder;
 import org.springframework.security.core.context.SecurityContextImpl;
@@ -15,11 +17,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import static com.plate.boot.commons.utils.ContextUtils.DEFAULT_UUID_CODE;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
@@ -29,9 +29,19 @@ import static org.mockito.Mockito.when;
  */
 class UserAuditorAwareTest {
 
+    private static Authentication authentication(UUID tenantCode) {
+        AuthenticatedUser principal = mock(AuthenticatedUser.class);
+        when(principal.getCode()).thenReturn(UUID.randomUUID());
+        when(principal.getName()).thenReturn("alice");
+        when(principal.getTenantCode()).thenReturn(tenantCode);
+        Authentication authentication = mock(Authentication.class);
+        when(authentication.getPrincipal()).thenReturn(principal);
+        return authentication;
+    }
+
     @Test
     void getCurrentAuditorMapsSecurityDetails() {
-        UserAuditorAware service = new UserAuditorAware(mock(UsersRepository.class));
+        UserAuditorAware service = new UserAuditorAware();
 
         UUID code = UUID.randomUUID();
         SecurityDetails details = new SecurityDetails(List.of(), Map.of("username", "admin"), "username");
@@ -49,43 +59,57 @@ class UserAuditorAwareTest {
                 .assertNext(result -> {
                     assertThat(result.code()).isEqualTo(code);
                     assertThat(result.name()).isEqualTo("admin");
+                    assertThat(result.tenantCode()).isEqualTo(DEFAULT_UUID_CODE);
                 })
+                .verifyComplete();
+    }
+
+    @Test
+    void onBeforeConvertDefaultsTenantCodeFromAuditor() {
+        UserAuditorAware service = new UserAuditorAware();
+        UUID tenantCode = UUID.randomUUID();
+        User entity = new User();
+
+        Mono<AbstractEntity<?>> result = service.onBeforeConvert(entity,
+                        SqlIdentifier.unquoted("se_users"))
+                .contextWrite(ReactiveSecurityContextHolder.withAuthentication(authentication(tenantCode)));
+
+        StepVerifier.create(result)
+                .assertNext(converted -> assertThat(converted.getTenantCode()).isEqualTo(tenantCode))
+                .verifyComplete();
+    }
+
+    @Test
+    void onBeforeConvertKeepsExplicitTenantCode() {
+        UserAuditorAware service = new UserAuditorAware();
+        UUID explicitTenant = UUID.randomUUID();
+        User entity = new User();
+        entity.setTenantCode(explicitTenant);
+
+        Mono<AbstractEntity<?>> result = service.onBeforeConvert(entity,
+                        SqlIdentifier.unquoted("se_users"))
+                .contextWrite(ReactiveSecurityContextHolder.withAuthentication(authentication(UUID.randomUUID())));
+
+        StepVerifier.create(result)
+                .assertNext(converted -> assertThat(converted.getTenantCode()).isEqualTo(explicitTenant))
+                .verifyComplete();
+    }
+
+    @Test
+    void onBeforeConvertLeavesTenantCodeUnsetWithoutSecurityContext() {
+        UserAuditorAware service = new UserAuditorAware();
+        User entity = new User();
+
+        StepVerifier.create(service.onBeforeConvert(entity, SqlIdentifier.unquoted("se_users")))
+                .assertNext(converted -> assertThat(converted.getTenantCode()).isNull())
                 .verifyComplete();
     }
 
     @Test
     void getCurrentAuditorReturnsEmptyWithoutSecurityContext() {
-        UserAuditorAware service = new UserAuditorAware(mock(UsersRepository.class));
+        UserAuditorAware service = new UserAuditorAware();
 
         StepVerifier.create(service.getCurrentAuditor()).verifyComplete();
     }
 
-    @Test
-    void loadByCodeReturnsEmptyWhenCodeIsNull() {
-        UsersRepository repository = mock(UsersRepository.class);
-        UserAuditorAware service = new UserAuditorAware(repository);
-
-        StepVerifier.create(service.loadByCode(null)).verifyComplete();
-
-        verify(repository, never()).findByCode(any());
-    }
-
-    @Test
-    void loadByCodeQueriesRepository() {
-        UsersRepository repository = mock(UsersRepository.class);
-        UserAuditorAware service = new UserAuditorAware(repository);
-
-        UUID code = UUID.randomUUID();
-        User user = new User();
-        user.setCode(code);
-        user.setName("alice");
-        when(repository.findByCode(code)).thenReturn(Mono.just(user));
-
-        StepVerifier.create(service.loadByCode(code))
-                .assertNext(auditor -> {
-                    assertThat(auditor.code()).isEqualTo(code);
-                    assertThat(auditor.name()).isEqualTo("alice");
-                })
-                .verifyComplete();
-    }
 }

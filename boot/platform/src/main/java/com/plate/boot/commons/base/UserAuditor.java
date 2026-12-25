@@ -14,7 +14,17 @@ import java.util.UUID;
  *
  * @see Serializable The record implements Serializable for potential persistence or distributed computing needs.
  */
-public record UserAuditor(UUID code, String name) implements Serializable {
+public record UserAuditor(UUID code, String name, UUID tenantCode) implements Serializable {
+
+    /**
+     * Creates an instance of {@link UserAuditor} with the specified code and name.
+     *
+     * @param code The unique code identifying the user within the auditing context.
+     * @param name The full name of the user for personal identification in audits.
+     */
+    public UserAuditor(UUID code, String name) {
+        this(code, name, null);
+    }
 
     /**
      * Creates an instance of {@link UserAuditor} with the specified user details.
@@ -42,9 +52,9 @@ public record UserAuditor(UUID code, String name) implements Serializable {
      * Creates a {@link UserAuditor} instance from an {@link AuthenticatedUser}.
      *
      * @param user the authenticated principal, must not be null
-     * @return a new {@link UserAuditor} populated with the user's code and name
+     * @return a new {@link UserAuditor} populated with the user's code, name and tenant code
      */
     public static UserAuditor withDetails(AuthenticatedUser user) {
-        return of(user.getCode(), user.getName());
+        return new UserAuditor(user.getCode(), user.getName(), user.getTenantCode());
     }
 }
