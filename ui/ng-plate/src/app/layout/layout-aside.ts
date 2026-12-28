@@ -161,8 +161,9 @@ const FALLBACK_ICON = svg(
         margin-right: 0.5rem;
         border-radius: var(--radius-btn);
         background: var(--deep);
-        color: var(--color-on-deep, #fff);
-        font-weight: 700;
+        color: var(--color-on-deep);
+        font-family: var(--plate-font-strong);
+        font-weight: 500;
       }
 
       .navbar-brand-text {
@@ -187,8 +188,9 @@ const FALLBACK_ICON = svg(
         border-radius: var(--radius-input);
         background: color-mix(in oklab, var(--tblr-primary) 18%, transparent);
         color: var(--deep);
+        font-family: var(--plate-font-strong);
         font-size: 0.75rem;
-        font-weight: 700;
+        font-weight: 500;
         line-height: 1;
         text-align: center;
       }

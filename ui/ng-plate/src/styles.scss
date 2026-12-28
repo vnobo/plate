@@ -13,19 +13,26 @@
 
 /* -----------------------------------------------------------------------------
  * 1. Fonts and typographic scale
+ *    LXGW WenKai (lxgw-wenkai-web) is the site's primary core font: Regular 400
+ *    for body copy, Medium 500 for headings and emphasis, and Mono for code.
  *    Body text 0.9375rem, line-height 1.6; headings step down by 1.25.
- *    Per spec §2.3 only the heading family is seasonal: autumn uses LXGW WenKai,
- *    the other three seasons use the system sans stack. Body text stays sans in
- *    every season so tables and numeric columns remain legible.
+ *    Autumn headings drop to Regular 400 for a softer seasonal feel.
  * -------------------------------------------------------------------------- */
 html:root {
-  --plate-font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, 'PingFang SC', 'Microsoft YaHei',
-  'Helvetica Neue', Arial, sans-serif;
+  --plate-font-sans: 'LXGW WenKai', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC',
+    'Microsoft YaHei', 'Helvetica Neue', Arial, sans-serif;
+  --plate-font-strong: 'LXGW WenKai Medium', 'LXGW WenKai', 'PingFang SC', 'Microsoft YaHei',
+    sans-serif;
+  --plate-font-mono: 'LXGW WenKai Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --tblr-font-sans-serif: var(--plate-font-sans);
   --tblr-body-font-family: var(--plate-font-sans);
+  --tblr-font-weight-medium: 500;
+  --tblr-font-weight-semibold: 500;
+  --tblr-font-weight-bold: 500;
 
   --tblr-body-font-size: 0.9375rem;
   --tblr-body-line-height: 1.6;
+  font-synthesis: none;
 
   --tblr-font-size-h1: 2rem;
   --tblr-font-size-h2: 1.625rem;
@@ -41,16 +48,12 @@ html:root {
   --tblr-line-height-h5: 1.5;
   --tblr-line-height-h6: 1.5;
 
-  /* --plate-font-heading defaults to the system sans stack (spring). Season
-     blocks override it with html:root[data-season=...] (higher specificity). */
-  --plate-font-heading: var(--plate-font-sans);
-  --plate-font-emphasis: var(--plate-font-heading);
-  --plate-font-ui: var(--plate-font-sans);
-  --plate-heading-weight: 600;
+  --plate-font-heading: var(--plate-font-strong);
+  --plate-heading-weight: 500;
+  --tblr-font-weight-headings: var(--plate-heading-weight);
 }
 
-/* Headings follow the seasonal family; h4-h6 stay on the body sans stack so
-   small labels never pick up WenKai's thin strokes. */
+/* Headings follow the seasonal weight; Medium is the heaviest real WenKai face. */
 html h1,
 html h2,
 html h3,
@@ -58,28 +61,28 @@ html .h1,
 html .h2,
 html .h3,
 html .lead,
-html blockquote {
-  font-family: var(--plate-font-heading), serif;
+html blockquote,
+html .page-title,
+html .card-title {
+  font-family: var(--plate-font-heading);
+  font-weight: var(--plate-heading-weight);
 }
 
-/* Tables, chips and code-like labels stay legible at 0.75rem-0.875rem with the
-   system stack, in every season (including autumn). */
-html .table,
-html .card-table,
-html .datatable,
-html .table th,
-html .table td,
+/* Heavier labels use the Medium face instead of synthetic bold. */
+html :is(strong, b, th, .fw-medium, .fw-semibold, .fw-bold, .btn) {
+  font-family: var(--plate-font-strong);
+}
+
+/* Tables keep tabular figures; code-like labels use the WenKai Mono face. */
+html .table {
+  font-variant-numeric: tabular-nums;
+}
+
 html code,
 html kbd,
 html pre,
-html samp,
-html .transfer-item-title,
-html .transfer-item-desc,
-html .role-tree-name,
-html .role-tree-desc,
-html .authority-chip,
-html .authority-chip code {
-  font-family: var(--plate-font-ui), serif;
+html samp {
+  font-family: var(--plate-font-mono);
 }
 
 /* -----------------------------------------------------------------------------
@@ -91,6 +94,7 @@ html:root {
   --radius-card: 1.5rem;
   --radius-btn: 999px;
   --radius-input: 0.875rem;
+  --color-on-deep: #ffffff;
 
   --tblr-border-radius: var(--radius-input);
   --tblr-border-radius-scale: 1;
@@ -127,8 +131,13 @@ html:root {
   --tblr-fill-quaternary: color-mix(in oklab, var(--tblr-bg-surface-secondary) 55%, var(--tblr-bg-surface));
   --tblr-fill-tertiary: var(--tblr-bg-surface-secondary);
 
-  /* 1.8 text/link utilities and outline/ghost buttons use --tblr-*-text. */
+  /* 1.8 text/link utilities and outline/ghost buttons use --tblr-*-text.
+     Tabler derives secondary/muted ink from fixed gray scales, which would keep
+     .text-secondary identical in all four seasons; map them to the seasonal
+     tokens so content copy follows the active skin. */
   --tblr-primary-text: var(--deep);
+  --tblr-secondary-text: var(--tblr-secondary);
+  --tblr-muted-text: var(--tblr-muted);
 }
 
 /* Primary family of buttons: background / border / hover all use --deep.
@@ -154,14 +163,14 @@ html .btn-primary:active:not(:disabled) {
 }
 
 /* Links, active nav and focus ring use the deep shade so they read on surfaces. */
-html :is(a, .nav-link.active, .navbar-vertical .nav-link.active, .page-link):where(:not(.btn)) {
+html:root {
   --tblr-link-color: var(--deep);
 }
 
-html a:focus-visible,
-html .btn:focus-visible,
-html .form-control:focus-visible {
-  outline: 3px solid color-mix(in srgb, var(--deep) 22%, transparent);
+/* Solid deep outline keeps the keyboard focus indicator >= 3:1 on every
+   seasonal surface (a translucent ring fell below that threshold). */
+html :is(a, button, input, select, textarea):focus-visible {
+  outline: 3px solid var(--deep);
   outline-offset: 2px;
 }
 
@@ -180,11 +189,23 @@ html:root {
 /* 1.8.5 switched, range and strength controls follow --tblr-border-radius-xl. */
 html[data-season] {
   --tblr-border-radius-xl: var(--radius-input);
+  --tblr-modal-border-radius: var(--radius-card);
 }
 
 html[data-season] .card {
   --tblr-card-border-radius: var(--radius-card);
   border-radius: var(--radius-card);
+  transition:
+    background-color var(--dur-base) var(--ease),
+    border-color var(--dur-base) var(--ease),
+    box-shadow var(--dur-base) var(--ease),
+    transform var(--dur-base) var(--ease);
+}
+
+/* Interactive cards share one hover grammar: spring/summer/winter lift,
+   autumn deepens its surface instead of moving (spec §2.6). */
+html[data-season] a.card:hover {
+  transform: translateY(-2px);
 }
 
 html[data-season] .btn {
@@ -213,45 +234,56 @@ html[data-season] .avatar {
 }
 
 /* -----------------------------------------------------------------------------
- * 5. Four seasons — the ONLY place colour literals appear (spec §6.1).
- *    Each block sets: semantic colours, two-level primary, radius, shadow,
- *    hero gradient and seasonal decoration tokens.
+ * 5. Four seasons — all colour literals are centralised in this section.
+ *    Shared foreground tokens live on root; each season block varies only the
+ *    hues, two-level primary, radius, shadow and hero decoration tokens.
  * -------------------------------------------------------------------------- */
+html:root {
+  --tblr-secondary-fg: #ffffff;
+  --tblr-success-fg: #ffffff;
+  --tblr-info-fg: #ffffff;
+  --tblr-warning-fg: #2a1c00;
+  --tblr-danger-fg: #ffffff;
+
+  /* Swatches for the theme menu show all four seasons at once, so they cannot
+     derive from the active season's --tblr-primary. */
+  --plate-swatch-spring: #86c57d;
+  --plate-swatch-summer: #38a3d4;
+  --plate-swatch-autumn: #c4703a;
+  --plate-swatch-winter: #b8d2e5;
+}
 
 /* SPRING · Morning Mist — softest: pill buttons, 24px cards, near-invisible shadow */
 html:root[data-season='spring'] {
-  --plate-font-heading: var(--plate-font-sans);
-  --plate-heading-weight: 600;
-  --deep: #3f7f45;
-  --color-on-deep: #ffffff;
+  --deep: #3e7d44;
   --tblr-primary: #86c57d;
   --tblr-primary-fg: #14301c;
-  --plate-primary: #86c57d;
   --tblr-azure: #86c57d;
   --plate-secondary: #f8d7da;
-  --plate-accent: #90c9e8;
 
-  --tblr-secondary: #76766e;
-  --tblr-secondary-fg: #ffffff;
+  --tblr-secondary: #707069;
   --tblr-body-bg: #f9faf7;
   --tblr-bg-surface: #ffffff;
   --tblr-bg-surface-secondary: #f1f7ee;
   --tblr-bg-forms: #ffffff;
   --tblr-body-color: #444444;
-  --tblr-muted: #76766e;
+  --tblr-muted: #707069;
   --tblr-border-color: #e4ebdd;
-  --tblr-link-color: #3f7f45;
   --tblr-link-hover-color: #2f6334;
   --tblr-focus-ring-color: rgba(63, 127, 69, 0.22);
 
   --tblr-success: #337a54;
-  --tblr-success-fg: #ffffff;
   --tblr-info: #2679a0;
-  --tblr-info-fg: #ffffff;
   --tblr-warning: #b8860b;
-  --tblr-warning-fg: #2a1c00;
   --tblr-danger: #b4453a;
-  --tblr-danger-fg: #ffffff;
+
+  /* Categorical chart palette (>= 3:1 on the seasonal card surface). */
+  --plate-chart-1: #3e7d44;
+  --plate-chart-2: #b4536a;
+  --plate-chart-3: #2f7fa3;
+  --plate-chart-4: #9a7b2f;
+  --plate-chart-5: #7a5b8c;
+  --plate-chart-6: #2f8577;
 
   --radius-card: 24px;
   --radius-btn: 999px;
@@ -261,42 +293,41 @@ html:root[data-season='spring'] {
 
   --plate-hero-from: #f9faf7;
   --plate-hero-to: #f8d7da;
-  --plate-hero-title: #3f7f45;}
+  --plate-hero-title: #3f7f45;
+}
+
 
 /* SUMMER · Clear Sky — crisp: 16px cards, 10px buttons/inputs, lively blue shadow */
 html:root[data-season='summer'] {
-  --plate-font-heading: var(--plate-font-sans);
-  --plate-heading-weight: 600;
-  --deep: #2679a0;
-  --color-on-deep: #ffffff;
+  --deep: #25779e;
   --tblr-primary: #38a3d4;
   --tblr-primary-fg: #052436;
-  --plate-primary: #38a3d4;
   --tblr-azure: #38a3d4;
   --plate-secondary: #ffd260;
-  --plate-accent: #28b998;
 
-  --tblr-secondary: #6e7780;
-  --tblr-secondary-fg: #ffffff;
+  --tblr-secondary: #69717a;
   --tblr-body-bg: #f7fbfe;
   --tblr-bg-surface: #ffffff;
   --tblr-bg-surface-secondary: #eef7fd;
   --tblr-bg-forms: #ffffff;
   --tblr-body-color: #333333;
-  --tblr-muted: #6e7780;
+  --tblr-muted: #69717a;
   --tblr-border-color: #e1eef7;
-  --tblr-link-color: #2679a0;
   --tblr-link-hover-color: #1c5c7a;
   --tblr-focus-ring-color: rgba(38, 121, 160, 0.22);
 
   --tblr-success: #0e7f66;
-  --tblr-success-fg: #ffffff;
   --tblr-info: #2679a0;
-  --tblr-info-fg: #ffffff;
   --tblr-warning: #c98a00;
-  --tblr-warning-fg: #2a1c00;
   --tblr-danger: #b4453a;
-  --tblr-danger-fg: #ffffff;
+
+  /* Categorical chart palette (>= 3:1 on the seasonal card surface). */
+  --plate-chart-1: #25779e;
+  --plate-chart-2: #c25a3e;
+  --plate-chart-3: #17806a;
+  --plate-chart-4: #a9760c;
+  --plate-chart-5: #5b6bb5;
+  --plate-chart-6: #b4536a;
 
   --radius-card: 16px;
   --radius-btn: 10px;
@@ -306,46 +337,46 @@ html:root[data-season='summer'] {
 
   --plate-hero-from: #f7fbfe;
   --plate-hero-to: #fff1cf;
-  --plate-hero-title: #1f6c8e;}
+  --plate-hero-title: #1f6c8e;
+}
+
 
 /* AUTUMN · Golden Harvest — squarest & heaviest: 6px cards, 4px buttons/inputs;
    headings switch to LXGW WenKai. Hover deepens instead of lifting. */
 html:root[data-season='autumn'] {
-  /* Only the heading family is seasonal (spec §2.3): WenKai for autumn titles,
-     system sans for the other three. Body text is unaffected. */
-  --plate-font-heading: 'LXGW WenKai', 'Songti SC', serif;
+  /* Autumn softens headings to Regular 400; other seasons use Medium 500. */
+  --plate-font-heading: var(--plate-font-sans);
   --plate-heading-weight: 400;
 
-  --deep: #9a5a44;
-  --color-on-deep: #ffffff;
+  --deep: #985943;
   --tblr-primary: #c4703a;
   --tblr-primary-fg: #2a1408;
-  --plate-primary: #c4703a;
   --tblr-azure: #c4703a;
   --plate-secondary: #9a5a44;
-  --plate-accent: #d8c28e;
 
-  --tblr-secondary: #7a6e63;
-  --tblr-secondary-fg: #ffffff;
+  --tblr-secondary: #73685e;
   --tblr-body-bg: #f8f4ee;
   --tblr-bg-surface: #fffcf7;
   --tblr-bg-surface-secondary: #f3eade;
   --tblr-bg-forms: #fffcf7;
   --tblr-body-color: #3a3430;
-  --tblr-muted: #7a6e63;
+  --tblr-muted: #73685e;
   --tblr-border-color: #ebdccb;
-  --tblr-link-color: #9a5a44;
   --tblr-link-hover-color: #7d4835;
   --tblr-focus-ring-color: rgba(154, 90, 68, 0.2);
 
   --tblr-success: #5c7330;
-  --tblr-success-fg: #ffffff;
   --tblr-info: #9a5a44;
-  --tblr-info-fg: #ffffff;
   --tblr-warning: #b07d1e;
-  --tblr-warning-fg: #2a1c00;
   --tblr-danger: #b4453a;
-  --tblr-danger-fg: #ffffff;
+
+  /* Categorical chart palette (>= 3:1 on the seasonal card surface). */
+  --plate-chart-1: #985943;
+  --plate-chart-2: #5c7330;
+  --plate-chart-3: #8f620f;
+  --plate-chart-4: #7a5b8c;
+  --plate-chart-5: #3f6f86;
+  --plate-chart-6: #a2453f;
 
   --radius-card: 6px;
   --radius-btn: 4px;
@@ -355,30 +386,26 @@ html:root[data-season='autumn'] {
 
   --plate-hero-from: #f8f4ee;
   --plate-hero-to: #e8d3b6;
-  --plate-hero-title: #8a4e2c;}
+  --plate-hero-title: #8a4e2c;
+}
 
-/* AUTUMN hover: deepen the surface instead of lifting (spec §2.6). */
-html:root[data-season='autumn'] .card:hover {
-  background: color-mix(in oklab, var(--tblr-bg-surface) 92%, var(--deep));
+
+html:root[data-season='autumn'] a.card:hover {
+  background-color: color-mix(in oklab, var(--tblr-bg-surface) 92%, var(--deep));
   box-shadow: var(--shadow-hover);
+  transform: none;
 }
 
 /* WINTER · Quiet Snow — roundest & most diffuse: 28px cards, pill buttons,
    16px inputs, almost invisible shadow; depth comes from surface contrast. */
 html:root[data-season='winter'] {
-  --plate-font-heading: var(--plate-font-sans);
-  --plate-heading-weight: 600;
-  --deep: #5a738c;
-  --color-on-deep: #ffffff;
+  --deep: #5a728b;
   --tblr-primary: #b8d2e5;
   --tblr-primary-fg: #1b2b38;
-  --plate-primary: #b8d2e5;
   --tblr-azure: #b8d2e5;
   --plate-secondary: #e8edf2;
-  --plate-accent: #748ca6;
 
   --tblr-secondary: #5c6b78;
-  --tblr-secondary-fg: #ffffff;
   --tblr-body-bg: #ffffff;
   --tblr-bg-surface: #f7fafc;
   --tblr-bg-surface-secondary: #f1f6fa;
@@ -386,18 +413,21 @@ html:root[data-season='winter'] {
   --tblr-body-color: #2d3742;
   --tblr-muted: #5c6b78;
   --tblr-border-color: #e9eff4;
-  --tblr-link-color: #5a738c;
   --tblr-link-hover-color: #455a70;
   --tblr-focus-ring-color: rgba(90, 115, 140, 0.18);
 
   --tblr-success: #337a54;
-  --tblr-success-fg: #ffffff;
   --tblr-info: #5a738c;
-  --tblr-info-fg: #ffffff;
   --tblr-warning: #c08d2c;
-  --tblr-warning-fg: #2a1c00;
   --tblr-danger: #b4453a;
-  --tblr-danger-fg: #ffffff;
+
+  /* Categorical chart palette (>= 3:1 on the seasonal card surface). */
+  --plate-chart-1: #5a728b;
+  --plate-chart-2: #4a7fa0;
+  --plate-chart-3: #7a5b8c;
+  --plate-chart-4: #2f7a6a;
+  --plate-chart-5: #a34a3f;
+  --plate-chart-6: #96701f;
 
   --radius-card: 28px;
   --radius-btn: 999px;
@@ -407,10 +437,48 @@ html:root[data-season='winter'] {
 
   --plate-hero-from: #ffffff;
   --plate-hero-to: #dce9f3;
-  --plate-hero-title: #2d3742;}
+  --plate-hero-title: #2d3742;
+}
+
 
 /* -----------------------------------------------------------------------------
- * 6. Login photographic backdrop: full-bleed, non-interactive, behind content.
+ * 6. Content-page seasonal decoration
+ *    Business pages reuse the passport hero gradient as a compact header band
+ *    so each season is recognisable on content screens, not only through tint.
+ * -------------------------------------------------------------------------- */
+html[data-season] .page-body .page-header {
+  position: relative;
+  margin-bottom: 1.25rem;
+  padding: clamp(0.875rem, 2vw, 1.25rem) clamp(1rem, 2.5vw, 1.5rem);
+  overflow: hidden;
+  border: 1px solid var(--tblr-border-color);
+  border-radius: var(--radius-card);
+  background: linear-gradient(115deg, var(--plate-hero-from) 55%, var(--plate-hero-to) 100%);
+}
+
+html[data-season] .page-body .page-header::after {
+  position: absolute;
+  inset-block-start: -70%;
+  inset-inline-end: -3rem;
+  width: 15rem;
+  height: 15rem;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--tblr-primary) 24%, transparent) 0%,
+    transparent 68%
+  );
+  content: '';
+  pointer-events: none;
+}
+
+html[data-season] .page-body .page-header > .row {
+  position: relative;
+  z-index: 1;
+}
+
+/* -----------------------------------------------------------------------------
+ * 7. Login photographic backdrop: full-bleed, non-interactive, behind content.
  *    Global so component styles stay inside the anyComponentStyle budget; each
  *    season picks a real photograph with a slow Ken Burns drift.
  * -------------------------------------------------------------------------- */
@@ -473,6 +541,17 @@ html:root[data-season='winter'] {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+
+  html[data-season] a.card:hover {
+    transform: none;
+  }
+}
+
+/* Narrow screens: let the title take a full line before header actions wrap below. */
+@media (max-width: 575.98px) {
+  html[data-season] .page-body .page-header > .row > .col:first-child {
+    flex: 1 1 100%;
   }
 }
 

@@ -338,10 +338,8 @@ const TYPE_PRIORITY: NoticeType[] = ['system', 'mention', 'comment', 'like'];
           <app-locale-switcher />
         </div>
 
-        <!-- Theme palette: shared with the login page. Hidden below md like the language switcher so the action row never overflows. -->
-        <div class="d-none d-md-flex">
-          <app-theme-switcher />
-        </div>
+        <!-- Theme palette: shared with the login page. Icon-only below xl, so it stays available on mobile too. -->
+        <app-theme-switcher />
 
         <div class="nav-item dropdown">
           <button

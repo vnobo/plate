@@ -18,8 +18,8 @@
   cursor: pointer;
   border-left: 0.1875rem solid transparent;
   transition:
-    background-color 0.15s ease,
-    border-color 0.15s ease;
+    background-color var(--dur-fast) var(--ease),
+    border-color var(--dur-fast) var(--ease);
 }
 
 .role-tree-node:hover {
@@ -30,12 +30,12 @@
    matching the global .btn-primary remap. */
 .role-tree-node.active {
   background-color: var(--deep);
-  color: var(--color-on-deep, #fff);
-  border-left-color: color-mix(in srgb, var(--color-on-deep, #fff) 65%, transparent);
+  color: var(--color-on-deep);
+  border-left-color: color-mix(in srgb, var(--color-on-deep) 65%, transparent);
 }
 
 .role-tree-node.active .role-tree-desc {
-  color: color-mix(in srgb, var(--color-on-deep, #fff) 80%, transparent);
+  color: color-mix(in srgb, var(--color-on-deep) 80%, transparent);
 }
 
 .role-tree-caret {
@@ -53,7 +53,7 @@
 }
 
 .role-tree-caret .icon {
-  transition: transform 0.15s ease;
+  transition: transform var(--dur-fast) var(--ease);
 }
 
 .role-tree-caret .icon.rotate {
@@ -74,6 +74,7 @@
 }
 
 .role-tree-name {
+  font-family: var(--plate-font-strong);
   font-weight: 500;
   white-space: nowrap;
   overflow: hidden;
