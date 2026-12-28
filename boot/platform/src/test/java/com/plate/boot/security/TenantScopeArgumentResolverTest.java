@@ -1,6 +1,7 @@
 package com.plate.boot.security;
 
 import com.plate.boot.commons.base.AuthenticatedUser;
+import com.plate.boot.relational.dictionaries.DictionaryReq;
 import com.plate.boot.security.core.user.UserReq;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
@@ -66,6 +67,15 @@ class TenantScopeArgumentResolverTest {
     }
 
     @Test
+    void stampsTenantForNonAbstractEntityQuery() {
+        this.client(this.authentication("ROLE_USER"))
+                .get().uri("/dictionary")
+                .exchange()
+                .expectStatus().isOk()
+                .expectBody(String.class).isEqualTo(this.tenantCode + "|null");
+    }
+
+    @Test
     void leavesSecurityCodeUnsetWithoutAuthentication() {
         this.client(null)
                 .get().uri("/probe")
@@ -126,6 +136,11 @@ class TenantScopeArgumentResolverTest {
         @PostMapping("/probe")
         Mono<String> body(@RequestBody UserReq request) {
             return Mono.just(describe(request));
+        }
+
+        @GetMapping("/dictionary")
+        Mono<String> dictionary(DictionaryReq request) {
+            return Mono.just(request.getSecurityCode() + "|" + request.getTenantCode());
         }
     }
 }

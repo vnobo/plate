@@ -1,7 +1,7 @@
 package com.plate.boot.security;
 
-import com.plate.boot.commons.base.AbstractEntity;
 import com.plate.boot.commons.base.AuthenticatedUser;
+import com.plate.boot.commons.base.TenantScopeAware;
 import org.jspecify.annotations.NonNull;
 import org.springframework.core.MethodParameter;
 import org.springframework.core.ReactiveAdapterRegistry;
@@ -18,7 +18,7 @@ import reactor.core.publisher.Mono;
 import static com.plate.boot.commons.utils.ContextUtils.RULE_ADMINISTRATORS;
 
 /**
- * Stamps the current tenant onto {@link AbstractEntity#getSecurityCode()} for request-bound query
+ * Stamps the current tenant onto {@link TenantScopeAware#getSecurityCode()} for request-bound query
  * objects, unless the caller holds the system administrator authority.
  * System administrators leave {@code securityCode} unset so queries can span all tenants,
  * optionally narrowed by an explicit {@code tenantCode} parameter.
@@ -31,7 +31,7 @@ final class TenantScopeArgumentResolver extends ModelAttributeMethodArgumentReso
 
     @Override
     public boolean supportsParameter(MethodParameter parameter) {
-        return AbstractEntity.class.isAssignableFrom(parameter.getParameterType())
+        return TenantScopeAware.class.isAssignableFrom(parameter.getParameterType())
                 && !parameter.hasParameterAnnotation(RequestBody.class)
                 && !parameter.hasParameterAnnotation(ModelAttribute.class)
                 && super.supportsParameter(parameter);
@@ -47,13 +47,13 @@ final class TenantScopeArgumentResolver extends ModelAttributeMethodArgumentReso
     }
 
     private Object scope(Object argument, Authentication authentication) {
-        if (!(argument instanceof AbstractEntity<?> entity) || authentication == null) {
+        if (!(argument instanceof TenantScopeAware scoped) || authentication == null) {
             return argument;
         }
         boolean admin = AuthorityUtils.authorityListToSet(authentication.getAuthorities())
                 .contains(RULE_ADMINISTRATORS);
         if (!admin && authentication.getPrincipal() instanceof AuthenticatedUser principal) {
-            entity.setSecurityCode(principal.getTenantCode());
+            scoped.setSecurityCode(principal.getTenantCode());
         }
         return argument;
     }

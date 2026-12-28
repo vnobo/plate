@@ -27,6 +27,17 @@ public record UserAuditor(UUID code, String name, UUID tenantCode) implements Se
     }
 
     /**
+     * Creates an instance of {@link UserAuditor} with the specified code and name.
+     *
+     * @param code The unique code identifying the user within the auditing context.
+     * @param name The full name of the user for personal identification in audits.
+     * @return A new instance of {@link UserAuditor} with a null tenant code.
+     */
+    public static UserAuditor of(UUID code, String name) {
+        return new UserAuditor(code, name);
+    }
+
+    /**
      * Creates an instance of {@link UserAuditor} with the specified user details.
      *
      * @param code The unique code identifying the user within the auditing context.
