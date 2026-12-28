@@ -1,7 +1,6 @@
 package com.plate.boot.commons.base;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
-import com.plate.boot.commons.base.UserAuditor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import org.springframework.data.annotation.*;
@@ -35,7 +34,7 @@ import java.util.UUID;
  */
 @Data
 @EqualsAndHashCode(onlyExplicitlyIncluded = true)
-public abstract class AbstractEntity<T> implements BaseEntity<T> {
+public abstract class AbstractEntity<T> implements BaseEntity<T>, TenantScopeAware {
 
     @EqualsAndHashCode.Include
     protected @Id T id;

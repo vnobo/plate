@@ -10,6 +10,7 @@ import org.springframework.util.StringUtils;
 
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 
 import static com.plate.boot.commons.utils.ContextUtils.DEFAULT_UUID_CODE;
 
@@ -44,9 +45,11 @@ public class UserAuthorityReq extends UserAuthority {
      * @return a Criteria object for querying the database
      */
     public Criteria toCriteria() {
-        var criteria = criteria(Set.of());
-        if (!ObjectUtils.isEmpty(this.getTenantCode())) {
-            criteria = criteria.and("tenantCode").in(List.of(this.getTenantCode(), DEFAULT_UUID_CODE));
+        var criteria = criteria(Set.of("tenantCode"));
+        UUID scopedTenant = ObjectUtils.isEmpty(this.getTenantCode())
+                ? this.getSecurityCode() : this.getTenantCode();
+        if (!ObjectUtils.isEmpty(scopedTenant)) {
+            criteria = criteria.and("tenantCode").in(List.of(scopedTenant, DEFAULT_UUID_CODE));
         }
         if (StringUtils.hasLength(this.getAuthority())) {
             criteria = criteria.and("authority").is(this.getAuthority());

@@ -87,8 +87,10 @@ public class MenuReq extends Menu {
     public Criteria toCriteria() {
         Criteria criteria = criteria(Set.of("permissions", "tenantCode", "icons", "menus", "rules"));
 
-        if (!ObjectUtils.isEmpty(this.getTenantCode())) {
-            criteria = criteria.and("tenantCode").in(List.of(this.getTenantCode(), DEFAULT_UUID_CODE));
+        UUID scopedTenant = ObjectUtils.isEmpty(this.getTenantCode())
+                ? this.getSecurityCode() : this.getTenantCode();
+        if (!ObjectUtils.isEmpty(scopedTenant)) {
+            criteria = criteria.and("tenantCode").in(List.of(scopedTenant, DEFAULT_UUID_CODE));
         }
 
         if (StringUtils.hasLength(this.getAuthority())) {
