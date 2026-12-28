@@ -1,30 +1,3 @@
 {
-  "servers": {
-    "angular-cli": {
-      "command": "pnpx",
-      "args": ["-y", "@angular/cli", "mcp"]
-    },
-    "context7": {
-      "type": "http",
-      "url": "https://mcp.context7.com/mcp"
-    },
-    "Hyperbrowser": {
-      "command": "pnpx",
-      "args": ["-y", "hyperbrowser-mcp"],
-      "env": {
-        "HYPERBROWSER_API_KEY": "hb_3af43543bae4f358d8c206245bce"
-      },
-      "type": "stdio"
-    },
-    "playwright": {
-      "command": "pnpx",
-      "args": ["@playwright/mcp@latest"],
-      "type": "stdio"
-    },
-    "chrome-devtools": {
-      "command": "pnpx",
-      "args": ["chrome-devtools-mcp@latest"],
-      "type": "stdio"
-    }
-  }
+	"servers": {}
 }
