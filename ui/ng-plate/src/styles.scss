@@ -19,10 +19,11 @@
  *    Autumn headings drop to Regular 400 for a softer seasonal feel.
  * -------------------------------------------------------------------------- */
 html:root {
-  --plate-font-sans: 'LXGW WenKai', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC',
-    'Microsoft YaHei', 'Helvetica Neue', Arial, sans-serif;
-  --plate-font-strong: 'LXGW WenKai Medium', 'LXGW WenKai', 'PingFang SC', 'Microsoft YaHei',
-    sans-serif;
+  --plate-font-sans:
+    'LXGW WenKai', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei',
+    'Helvetica Neue', Arial, sans-serif;
+  --plate-font-strong:
+    'LXGW WenKai Medium', 'LXGW WenKai', 'PingFang SC', 'Microsoft YaHei', sans-serif;
   --plate-font-mono: 'LXGW WenKai Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --tblr-font-sans-serif: var(--plate-font-sans);
   --tblr-body-font-family: var(--plate-font-sans);
@@ -128,7 +129,11 @@ html:root {
 
   /* 1.8 moved card/table/modal surfaces to --tblr-fill-*; tint them with each
      season's surface so the new surfaces stay inside the seasonal palette. */
-  --tblr-fill-quaternary: color-mix(in oklab, var(--tblr-bg-surface-secondary) 55%, var(--tblr-bg-surface));
+  --tblr-fill-quaternary: color-mix(
+    in oklab,
+    var(--tblr-bg-surface-secondary) 55%,
+    var(--tblr-bg-surface)
+  );
   --tblr-fill-tertiary: var(--tblr-bg-surface-secondary);
 
   /* 1.8 text/link utilities and outline/ghost buttons use --tblr-*-text.
@@ -149,8 +154,11 @@ html .btn-ghost-primary {
   --tblr-btn-variant-fg: var(--color-on-deep, #ffffff);
   --tblr-btn-variant-darken: color-mix(in oklab, var(--deep) 88%, #000000);
   box-shadow: var(--shadow-card);
-  transition: transform var(--dur-base) var(--ease), box-shadow var(--dur-base) var(--ease),
-    background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
+  transition:
+    transform var(--dur-base) var(--ease),
+    box-shadow var(--dur-base) var(--ease),
+    background-color var(--dur-fast) var(--ease),
+    border-color var(--dur-fast) var(--ease);
 }
 
 html .btn-primary:hover:not(:disabled),
@@ -296,7 +304,6 @@ html:root[data-season='spring'] {
   --plate-hero-title: #3f7f45;
 }
 
-
 /* SUMMER · Clear Sky — crisp: 16px cards, 10px buttons/inputs, lively blue shadow */
 html:root[data-season='summer'] {
   --deep: #25779e;
@@ -339,7 +346,6 @@ html:root[data-season='summer'] {
   --plate-hero-to: #fff1cf;
   --plate-hero-title: #1f6c8e;
 }
-
 
 /* AUTUMN · Golden Harvest — squarest & heaviest: 6px cards, 4px buttons/inputs;
    headings switch to LXGW WenKai. Hover deepens instead of lifting. */
@@ -388,7 +394,6 @@ html:root[data-season='autumn'] {
   --plate-hero-to: #e8d3b6;
   --plate-hero-title: #8a4e2c;
 }
-
 
 html:root[data-season='autumn'] a.card:hover {
   background-color: color-mix(in oklab, var(--tblr-bg-surface) 92%, var(--deep));
@@ -439,7 +444,6 @@ html:root[data-season='winter'] {
   --plate-hero-to: #dce9f3;
   --plate-hero-title: #2d3742;
 }
-
 
 /* -----------------------------------------------------------------------------
  * 6. Content-page seasonal decoration
