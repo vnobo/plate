@@ -39,7 +39,19 @@ export interface ModalOptions {
   keyboard?: boolean;
   focus?: boolean;
   show?: boolean;
+  /** Keep the modal below open and stack this one on top (used for confirm dialogs opened from a modal). */
+  stacked?: boolean;
 }
+
+/** Hides the modal that contains the given element (stacked modals keep the one below open). */
+export function closeContainingModal(host: Element | null): void {
+  const el = host?.closest<HTMLElement>('.modal');
+  if (el && typeof tabler !== 'undefined') {
+    void tabler.Modal.getOrCreateInstance(el).hide();
+  }
+}
+
+let nextModalId = 0;
 
 export interface ConfirmOptions {
   title?: string;
@@ -54,26 +66,25 @@ export class ModalsService {
   private appRef = inject(ApplicationRef);
   private injector = inject(EnvironmentInjector);
 
-  private modalRef: ComponentRef<Modals> | null = null;
-
   create(modalRef: ModalRef) {
     const modalRefSignal = signal(modalRef);
     const bindings = [inputBinding('modalRef', modalRefSignal)];
 
-    this.modalRef = createComponent(Modals, {
+    const ref = createComponent(Modals, {
       environmentInjector: this.injector,
       bindings: bindings,
     });
-    document.body.appendChild(this.modalRef.location.nativeElement);
-    this.appRef.attachView(this.modalRef.hostView);
-    // Service methods have no injection context, so DestroyRef must be passed explicitly; we take the component's own so it auto-unsubscribes when the modal is destroyed.
-    outputToObservable(this.modalRef.instance.dropped)
-      .pipe(takeUntilDestroyed(this.modalRef.injector.get(DestroyRef)))
+    document.body.appendChild(ref.location.nativeElement);
+    this.appRef.attachView(ref.hostView);
+    // Track this instance locally: a confirm dialog opened from another modal replaces no reference,
+    // so hiding the lower modal must not destroy the upper one.
+    outputToObservable(ref.instance.dropped)
+      .pipe(takeUntilDestroyed(ref.injector.get(DestroyRef)))
       .subscribe(() => {
-        this.modalRef?.destroy();
-        this.modalRef = null;
+        ref.destroy();
+        ref.location.nativeElement.remove();
       });
-    return this.modalRef;
+    return ref;
   }
 
   /** Opens a Tabler confirm dialog; resolves `true` on confirm, `false` on cancel/dismiss. */
@@ -127,7 +138,7 @@ export class TablerModalsInit {
   selector: 'tabler-modals',
   imports: [NgComponentOutlet],
   template: `
-    <div class="modal" id="exampleModal" tabindex="-1" role="dialog" aria-modal="true">
+    <div class="modal" [id]="modalId" data-bs-stacked="true" tabindex="-1" role="dialog" aria-modal="true">
       <div class="modal-dialog" role="document">
         <div class="modal-content">
           <div class="modal-header">
@@ -165,6 +176,7 @@ export class Modals implements OnInit, OnDestroy {
   private _el = inject(ElementRef);
   private readonly destroyRef = inject(DestroyRef);
 
+  protected readonly modalId = `plate-modal-${++nextModalId}`;
   modalRef = input.required<ModalRef>();
   dropped = output<void>();
 
@@ -175,8 +187,9 @@ export class Modals implements OnInit, OnDestroy {
         keyboard: true,
         focus: true,
         show: true,
+        stacked: true,
       };
-      const modalEl = this._el.nativeElement.querySelector('#exampleModal');
+      const modalEl = this._el.nativeElement.querySelector('.modal');
       const myModalAlternative = tabler.Modal.getOrCreateInstance(modalEl, options);
 
       fromEvent(modalEl, 'hidden.bs.modal')

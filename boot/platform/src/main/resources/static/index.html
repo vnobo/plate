@@ -4,9 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Plate Boot - Backend API Platform</title>
-    <!-- Bootstrap 6.0.0-alpha.1 CSS (official CDN; v6 is ESM-only, JS tag below must use type="module") -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@6.0.0-alpha.1/dist/css/bootstrap.min.css" rel="stylesheet"
-          integrity="sha384-B/GM4XqrwHnWXNOWMbloTmrYXZg10cakYGmpfsR/bbzQ6JAJI4ihuyADKLnBgrCe" crossorigin="anonymous">
+    <!-- Bootstrap 6.0.0-alpha.2 CSS (official CDN; v6 is ESM-only, JS tag below must use type="module") -->
+    <link crossorigin="anonymous" href="https://cdn.jsdelivr.net/npm/bootstrap@6.0.0-alpha.2/dist/css/bootstrap.min.css"
+          integrity="sha384-MKn5NWVBEuQXJE7TSKSgPUmMiSCmVTfCsR+VSSeQpHnoyJQZZFn/kBn+Ht5jZDPQ" rel="stylesheet">
     <!-- Bootstrap Icons -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
     <style>
@@ -246,7 +246,7 @@
 
     <!-- API Groups -->
     <h3 class="section-title mt-5 mb-3"><i class="bi bi-layers"></i> API Groups</h3>
-    <p class="fg-white fg-50 mb-4">Browse APIs by functional groups using SpringDoc OpenAPI</p>
+    <p class="fg-white fg-opacity-50 mb-4">Browse APIs by functional groups using SpringDoc OpenAPI</p>
     <div class="row g-4">
         <div class="col-6 lg:col-3">
             <a href="/webjars/swagger-ui/index.html?urls.primaryName=Security+APIs"
@@ -308,7 +308,7 @@
 </section>
 
 <!-- Footer -->
-<footer class="bg-black fg-white fg-50 py-4 mt-5">
+<footer class="bg-black fg-white fg-opacity-50 py-4 mt-5">
     <div class="container text-center">
         <p class="mb-0 small">
             <i class="bi bi-hexagon-fill fg-info"></i> Plate Boot Platform &copy; 2024
@@ -318,8 +318,9 @@
 </footer>
 
 <!-- Bootstrap 6 JS: ESM only, type="module" is required -->
-<script type="module" src="https://cdn.jsdelivr.net/npm/bootstrap@6.0.0-alpha.1/dist/js/bootstrap.bundle.min.js"
-        integrity="sha384-1a/pXj49ZQ1aHEmrJ+gMw1otqoVsYwlEnlD8mIfY2TV03r20Y0CN7uqx1tQogjPL" crossorigin="anonymous"></script>
+<script crossorigin="anonymous" integrity="sha384-+PW0IDVGGwmpaBQvcXY+W0BcpHpITFB3dSfSoGvDdHtLbrLpSbpGcvtQRM/BJpz+"
+        src="https://cdn.jsdelivr.net/npm/bootstrap@6.0.0-alpha.2/dist/js/bootstrap.bundle.min.js"
+        type="module"></script>
 
 <!-- Custom JavaScript (unchanged logic: polls /actuator/health) -->
 <script>

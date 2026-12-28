@@ -18,12 +18,12 @@ interface MenuFilters {
 
 const INITIAL_FILTERS: MenuFilters = { keyword: '', type: 'all' };
 
-/** Type badge styles. */
+/** Type badge styles; -lt variants follow the active season's theme tokens. */
 const TYPE_BADGES: Record<MenuType, { label: string; className: string }> = {
-  FOLDER: { label: 'Group', className: 'bg-secondary' },
-  MENU: { label: 'Menu', className: 'bg-primary' },
-  LINK: { label: 'External Link', className: 'bg-info' },
-  API: { label: 'API', className: 'bg-warning' },
+  FOLDER: { label: 'Group', className: 'badge me-1 bg-secondary-lt' },
+  MENU: { label: 'Menu', className: 'badge me-1 bg-primary-lt' },
+  LINK: { label: 'External Link', className: 'badge me-1 bg-info-lt' },
+  API: { label: 'API', className: 'badge me-1 bg-warning-lt' },
 };
 
 @Component({

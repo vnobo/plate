@@ -178,7 +178,7 @@ const TYPE_PRIORITY: NoticeType[] = ['system', 'mention', 'comment', 'like'];
               <path d="M9 17v1a3 3 0 0 0 6 0v-1" />
             </svg>
             @if (unreadCount() > 0) {
-              <span class="badge bg-red"></span>
+              <span class="badge bg-danger"></span>
             }
           </button>
 
@@ -270,8 +270,8 @@ const TYPE_PRIORITY: NoticeType[] = ['system', 'mention', 'comment', 'like'];
                               fill="none"
                               stroke-linecap="round"
                               stroke-linejoin="round"
-                              [class.text-yellow]="item.starred"
-                              [class.text-muted]="!item.starred"
+                              [class.text-warning]="item.starred"
+                              [class.text-secondary]="!item.starred"
                             >
                               <path stroke="none" d="M0 0h24v24H0z" fill="none" />
                               <path
@@ -338,10 +338,8 @@ const TYPE_PRIORITY: NoticeType[] = ['system', 'mention', 'comment', 'like'];
           <app-locale-switcher />
         </div>
 
-        <!-- Theme palette: shared with the login page. Hidden below md like the language switcher so the action row never overflows. -->
-        <div class="d-none d-md-flex">
-          <app-theme-switcher />
-        </div>
+        <!-- Theme palette: shared with the login page. Icon-only below xl, so it stays available on mobile too. -->
+        <app-theme-switcher />
 
         <div class="nav-item dropdown">
           <button

@@ -1,7 +1,7 @@
-/* Split-screen login on one continuous seasonal backdrop: the illustration
-   paints the whole page, while the form floats in a translucent card on the
-   right with breathing room around it. Abstract geometry lives globally so
-   component styles stay inside the anyComponentStyle budget. */
+/* Split-screen login on one continuous photographic backdrop: the seasonal
+   photo drifts behind both panels, while the form floats in a translucent card
+   on the right. The animated backdrop layer lives globally to stay inside the
+   anyComponentStyle budget. */
 :host {
   display: block;
 }
@@ -16,8 +16,8 @@
   color: var(--plate-hero-title);
 }
 
-/* Left rail is a self-contained brand surface: art is clipped to the rail
-   instead of bleeding across the whole page. */
+/* Left rail sits on one continuous page-wide scrim (see .login-shell::after),
+   with no divider so the grand scenery reads as a single unbroken scene. */
 .login-art {
   position: relative;
   z-index: 1;
@@ -27,21 +27,6 @@
   gap: 2rem;
   overflow: hidden;
   padding: clamp(2rem, 4vw, 4.5rem);
-  border-right: 1px solid color-mix(in srgb, var(--plate-hero-title) 14%, transparent);
-  background: color-mix(in srgb, var(--tblr-bg-surface) 30%, transparent);
-}
-
-/* Season motif acts as a soft background illustration, not a foreground badge. */
-.login-season-art {
-  position: absolute;
-  right: 0;
-  bottom: -4%;
-  z-index: 0;
-  width: min(88%, 40rem);
-  height: auto;
-  color: var(--plate-hero-title);
-  opacity: 0.72;
-  pointer-events: none;
 }
 
 .login-art-head,
@@ -87,7 +72,7 @@
 
 .login-art-title {
   margin: 0;
-  font-family: var(--plate-font-heading), serif;
+  font-family: var(--plate-font-heading);
   font-weight: var(--plate-heading-weight);
   font-synthesis: none;
   font-size: clamp(1.85rem, 2.7vw, 2.9rem);
@@ -181,13 +166,10 @@
     gap: 0.75rem;
     min-height: 0;
     padding: 1rem 1.25rem;
-    border-right: 0;
-    border-bottom: 1px solid color-mix(in srgb, var(--plate-hero-title) 14%, transparent);
   }
 
   .login-art-copy,
-  .login-art-foot,
-  .login-season-art {
+  .login-art-foot {
     display: none;
   }
 
@@ -205,10 +187,5 @@
 @media (max-width: 480px) {
   .login-main {
     padding: 0.75rem 1rem 2.5rem;
-  }
-
-  .login-deco-ring-b,
-  .login-deco-orb-a {
-    display: none;
   }
 }

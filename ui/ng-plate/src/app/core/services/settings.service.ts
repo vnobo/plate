@@ -12,7 +12,7 @@ const SPRING: PlateTheme = {
   id: 'spring',
   name: $localize`:@@settings.theme.springName:春`,
   description: $localize`:@@settings.theme.springDescription:春 · 晨雾中的新生`,
-  swatch: '#86c57d',
+  swatch: 'var(--plate-swatch-spring)',
 };
 
 export const PLATE_THEMES: ReadonlyArray<PlateTheme> = [
@@ -21,19 +21,19 @@ export const PLATE_THEMES: ReadonlyArray<PlateTheme> = [
     id: 'summer',
     name: $localize`:@@settings.theme.summerName:夏`,
     description: $localize`:@@settings.theme.summerDescription:夏 · 晴空与海风`,
-    swatch: '#38a3d4',
+    swatch: 'var(--plate-swatch-summer)',
   },
   {
     id: 'autumn',
     name: $localize`:@@settings.theme.autumnName:秋`,
     description: $localize`:@@settings.theme.autumnDescription:秋 · 黄昏的丰收`,
-    swatch: '#c4703a',
+    swatch: 'var(--plate-swatch-autumn)',
   },
   {
     id: 'winter',
     name: $localize`:@@settings.theme.winterName:冬`,
     description: $localize`:@@settings.theme.winterDescription:冬 · 落雪与静谧山峰`,
-    swatch: '#b8d2e5',
+    swatch: 'var(--plate-swatch-winter)',
   },
 ];
 
@@ -87,8 +87,23 @@ export class SettingsService {
       There is no separate light/dark axis — each season is a complete skin. */
   setPalette(id: string): void {
     const theme = PLATE_THEMES.find((item) => item.id === id) ?? SPRING;
+    this.palette.set(theme.id);
+    if (typeof document === 'undefined') {
+      return;
+    }
     document.documentElement.setAttribute('data-season', theme.id);
     writeStoredSeason(theme.id);
-    this.palette.set(theme.id);
+    this.syncBrowserChrome();
+  }
+
+  /** Keep the browser theme-color in step with the active season's body background. */
+  private syncBrowserChrome(): void {
+    const bodyBg = getComputedStyle(document.documentElement)
+      .getPropertyValue('--tblr-body-bg')
+      .trim();
+    const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    if (bodyBg && meta) {
+      meta.content = bodyBg;
+    }
   }
 }

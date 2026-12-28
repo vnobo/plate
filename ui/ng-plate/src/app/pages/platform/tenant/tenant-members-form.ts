@@ -1,7 +1,7 @@
 import { Component, computed, DestroyRef, inject, input, signal } from '@angular/core';
 import { HttpClient, httpResource } from '@angular/common/http';
 import { FormField, form, required, submit } from '@angular/forms/signals';
-import { MessageService } from '@app/plugins';
+import { MessageService, ModalsService } from '@app/plugins';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { delay, tap } from 'rxjs';
 import { TenantMember } from './tenant.types';
@@ -16,13 +16,13 @@ import { environment } from '@envs/env';
       <div class="mb-3">
         @if (membersResource.isLoading()) {
           <div class="text-center py-3">
-            <div class="spinner-border spinner-border-sm text-muted" role="status">
+            <div class="spinner-border spinner-border-sm text-secondary" role="status">
               <span class="visually-hidden">Loading...</span>
             </div>
-            <span class="ms-2 text-muted">Loading members...</span>
+            <span class="ms-2 text-secondary">Loading members...</span>
           </div>
         } @else if (memberRows().length === 0) {
-          <div class="text-muted text-center py-3">This tenant has no members yet</div>
+          <div class="text-secondary text-center py-3">This tenant has no members yet</div>
         } @else {
           <div class="list-group list-group-flush">
             @for (row of memberRows(); track row.member.code) {
@@ -31,7 +31,7 @@ import { environment } from '@envs/env';
                   {{ (row.displayName || '?').slice(0, 1) }}
                 </span>
                 <div class="flex-fill min-w-0">
-                  <div class="fw-5 text-truncate">{{ row.displayName }}</div>
+                  <div class="fw-medium text-truncate">{{ row.displayName }}</div>
                   <div class="text-secondary small text-truncate">
                     @if (row.user) {
                       {{ row.user.username }}
@@ -57,13 +57,13 @@ import { environment } from '@envs/env';
         }
       </div>
 
-      <form (ngSubmit)="onSubmit()" class="form-wrapper border-top pt-3">
+      <form novalidate (submit)="$event.preventDefault(); onSubmit()" class="form-wrapper border-top pt-3">
         <div class="mb-3">
           <label class="form-label" for="userCode">Select User *</label>
           @if (usersResource.isLoading()) {
-            <div class="text-muted small">Loading users...</div>
+            <div class="text-secondary small">Loading users...</div>
           } @else if (candidates().length === 0) {
-            <div class="text-muted small">All users are already members of this tenant</div>
+            <div class="text-secondary small">All users are already members of this tenant</div>
           }
           <select class="form-select" id="userCode" [formField]="memberForm.userCode">
             <option value="">— Please select —</option>
@@ -101,6 +101,7 @@ export class TenantMembersForm {
 
   private readonly _http = inject(HttpClient);
   private readonly _message = inject(MessageService);
+  private readonly _modal = inject(ModalsService);
   private readonly _destroyRef = inject(DestroyRef);
 
   isSubmitting = signal(false);
@@ -198,19 +199,28 @@ export class TenantMembersForm {
     const name = member.userCode
       ? this.userMap().get(member.userCode)?.name ?? member.userCode
       : 'this member';
-    if (!confirm(`Are you sure you want to remove "${name}" from the tenant?`)) {
-      return;
-    }
-    this._http
-      .delete<void>(environment.secApiPath + '/tenants/members/delete', {
-        body: { id: member.id, code: member.code },
+    this._modal
+      .confirm({
+        title: 'Remove Member',
+        message: `Are you sure you want to remove "${name}" from the tenant?`,
+        confirmText: 'Remove',
+        danger: true,
       })
-      .pipe(
-        tap(() => this._message.success('Member removed')),
-        delay(600),
-        takeUntilDestroyed(this._destroyRef),
-      )
-      .subscribe(() => this.membersResource.reload());
+      .then((ok) => {
+        if (!ok) {
+          return;
+        }
+        this._http
+          .delete<void>(environment.secApiPath + '/tenants/members/delete', {
+            body: { id: member.id, code: member.code },
+          })
+          .pipe(
+            tap(() => this._message.success('Member removed')),
+            delay(600),
+            takeUntilDestroyed(this._destroyRef),
+          )
+          .subscribe(() => this.membersResource.reload());
+      });
   }
 
   private userName(code: string): string {

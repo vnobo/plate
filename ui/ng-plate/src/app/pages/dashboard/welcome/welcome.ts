@@ -21,6 +21,6 @@ export class Welcome {
   protected readonly modules: ReadonlyArray<ModuleCard> = [
     { title: 'User Management', desc: 'Accounts and direct permissions', link: '/platform/users', icon: 'users' },
     { title: 'Tenant Management', desc: 'Tenants and members', link: '/platform/tenant', icon: 'tenant' },
-    { title: 'Role Management', desc: 'Roles and authorization', link: '/platform/role', icon: 'role' },
+    { title: 'Role Management', desc: 'Roles and authorization', link: '/platform/roles', icon: 'role' },
   ];
 }

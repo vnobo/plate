@@ -2,10 +2,10 @@ package com.plate.boot.commons.utils;
 
 import com.google.common.base.CaseFormat;
 import com.google.common.collect.Maps;
+import com.plate.boot.commons.base.AuditorProvider;
+import com.plate.boot.commons.base.UserAuditor;
 import com.plate.boot.commons.exception.JsonException;
 import com.plate.boot.commons.exception.JsonPointerException;
-import com.plate.boot.commons.base.UserAuditor;
-import com.plate.boot.commons.base.AuditorProvider;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.beans.factory.InitializingBean;
 import org.springframework.data.domain.Pageable;
@@ -27,7 +27,7 @@ import java.util.stream.Collectors;
 
 /**
  * Utility methods for bean/map conversion, JSON-path extraction, and serialization of
- * {@link com.plate.boot.security.core.UserAuditor} fields on entities.
+ * {@link UserAuditor} fields on entities.
  * <p>
  * Provides helpers to copy properties between objects, convert a bean into a {@link Map}, serialize
  * a bean to bytes, and resolve a value from a JSON structure by path. It is a Spring {@code @Component}
@@ -48,10 +48,10 @@ public final class BeanUtils implements InitializingBean {
     /**
      * Constructs a new BeanUtils instance with the provided {@link AuditorProvider}.
      *
-     * @param usersService the {@link AuditorProvider} instance used to resolve auditor details by code
+     * @param auditorProvider the {@link AuditorProvider} instance used to resolve auditor details by code
      */
-    public BeanUtils(AuditorProvider usersService) {
-        this.auditorAware = usersService;
+    public BeanUtils(AuditorProvider auditorProvider) {
+        this.auditorAware = auditorProvider;
     }
 
     /**

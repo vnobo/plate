@@ -1,6 +1,5 @@
 package com.plate.boot.relational.logger;
 
-import com.plate.boot.commons.utils.ContextUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -40,9 +39,6 @@ public class LoggersController {
      */
     @GetMapping("page")
     public Mono<PagedModel<LoggerRes>> page(LoggerReq request, Pageable pageable) {
-        return ContextUtils.securityDetails().flatMap(userDetails -> {
-            request.setSecurityCode(userDetails.getTenantCode());
-            return this.loggersService.page(request, pageable);
-        }).map(PagedModel::new);
+        return this.loggersService.page(request, pageable).map(PagedModel::new);
     }
 }

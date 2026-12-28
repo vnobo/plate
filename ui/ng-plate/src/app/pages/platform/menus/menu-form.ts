@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
-import { Component, DestroyRef, computed, effect, inject, input, linkedSignal, signal } from '@angular/core';
+import { Component, ElementRef, DestroyRef, computed, effect, inject, input, linkedSignal, signal } from '@angular/core';
 import { FormField, disabled, form, required, submit } from '@angular/forms/signals';
-import { MessageService } from '@app/plugins';
+import { closeContainingModal, MessageService } from '@app/plugins';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { delay, tap } from 'rxjs';
 
@@ -97,6 +97,7 @@ export class MenuForm {
   private readonly _http = inject(HttpClient);
   private readonly _message = inject(MessageService);
   private readonly _destroyRef = inject(DestroyRef);
+  private readonly _el = inject(ElementRef);
 
   protected readonly ROOT_PCODE = ROOT_PCODE;
   protected readonly menuTypes = MENU_TYPES;
@@ -179,10 +180,6 @@ export class MenuForm {
   }
 
   private closeModal() {
-    const el = document.getElementById('exampleModal');
-    if (el) {
-      const instance = tabler?.Modal?.getOrCreateInstance(el);
-      instance?.hide();
-    }
+    closeContainingModal(this._el.nativeElement);
   }
 }

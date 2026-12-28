@@ -20,7 +20,13 @@
   stroke: var(--tblr-border-color);
 }
 
-// Colours come from text-* utility classes; stroke and legend dots both use currentColor
+// Seasonal chart palette: slices and legend dots both inherit currentColor.
+@for $i from 1 through 6 {
+  .chart-#{$i} {
+    color: var(--plate-chart-#{$i});
+  }
+}
+
 .pie-slice {
   stroke: currentColor;
 }

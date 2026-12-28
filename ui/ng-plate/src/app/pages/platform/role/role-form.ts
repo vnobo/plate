@@ -3,6 +3,7 @@ import {
   computed,
   DestroyRef,
   effect,
+  ElementRef,
   inject,
   input,
   linkedSignal,
@@ -10,7 +11,7 @@ import {
 } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { FormField, form, required, submit } from '@angular/forms/signals';
-import { MessageService } from '@app/plugins';
+import { closeContainingModal, MessageService } from '@app/plugins';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { delay, tap } from 'rxjs';
 import { Group, ROOT_PCODE } from './role.types';
@@ -21,7 +22,7 @@ import { environment } from '@envs/env';
   imports: [FormField],
   template: `
     <div class="container-fluid">
-      <form (ngSubmit)="onSubmit()" class="form-wrapper">
+      <form novalidate (submit)="$event.preventDefault(); onSubmit()" class="form-wrapper">
         <div class="mb-3">
           <label class="form-label" for="name">Role Name *</label>
           <input class="form-control" type="text" id="name" [formField]="roleForm.name" />
@@ -66,6 +67,7 @@ export class RoleForm {
   private readonly _http = inject(HttpClient);
   private readonly _message = inject(MessageService);
   private readonly _destroyRef = inject(DestroyRef);
+  private readonly _el = inject(ElementRef);
 
   protected readonly ROOT_PCODE = ROOT_PCODE;
 
@@ -160,9 +162,6 @@ export class RoleForm {
   }
 
   private closeModal() {
-    const el = document.getElementById('exampleModal');
-    if (el) {
-      tabler?.Modal?.getOrCreateInstance(el)?.hide();
-    }
+    closeContainingModal(this._el.nativeElement);
   }
 }

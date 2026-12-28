@@ -1,7 +1,6 @@
 package com.plate.boot.security.core.user;
 
 import com.plate.boot.commons.utils.BeanUtils;
-import com.plate.boot.commons.utils.ContextUtils;
 import jakarta.validation.Valid;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
@@ -40,8 +39,7 @@ public class UsersController {
      */
     @GetMapping("search")
     public Flux<@NonNull UserRes> search(UserReq request, Pageable pageable) {
-        return ContextUtils.securityDetails().flatMapMany(details ->
-                this.usersService.search(request.securityCode(details.getTenantCode()), pageable));
+        return this.usersService.search(request, pageable);
     }
 
     /**
@@ -54,9 +52,7 @@ public class UsersController {
      */
     @GetMapping("page")
     public Mono<@NonNull PagedModel<@NonNull UserRes>> page(UserReq request, Pageable pageable) {
-        return ContextUtils.securityDetails().flatMap(details ->
-                        this.usersService.page(request.securityCode(details.getTenantCode()), pageable))
-                .map(PagedModel::new);
+        return this.usersService.page(request, pageable).map(PagedModel::new);
     }
 
     /**

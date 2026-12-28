@@ -1,20 +1,14 @@
 package com.plate.boot.security.core;
 
-import com.plate.boot.commons.base.AuditorProvider;
-import com.plate.boot.commons.base.AuthenticatedUser;
+import com.plate.boot.commons.base.AbstractEntity;
 import com.plate.boot.commons.base.UserAuditor;
 import com.plate.boot.commons.utils.ContextUtils;
-import com.plate.boot.security.core.user.User;
-import com.plate.boot.security.core.user.UsersRepository;
 import lombok.NonNull;
-import lombok.extern.log4j.Log4j2;
-import org.springframework.cache.annotation.CacheConfig;
-import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.ReactiveAuditorAware;
+import org.springframework.data.r2dbc.mapping.event.BeforeConvertCallback;
+import org.springframework.data.relational.core.sql.SqlIdentifier;
 import org.springframework.stereotype.Component;
 import reactor.core.publisher.Mono;
-
-import java.util.UUID;
 
 /**
  * Implements the {@link ReactiveAuditorAware} interface to provide auditor information
@@ -28,29 +22,13 @@ import java.util.UUID;
  * @see ReactiveAuditorAware For the contract on providing auditor information reactively.
  * @see UserAuditor For the structure containing user audit details.
  */
-@Log4j2
 @Component
-@CacheConfig(cacheNames = "user-auditors")
-public class UserAuditorAware implements ReactiveAuditorAware<UserAuditor>, AuditorProvider {
-
-    /**
-     * Repository for accessing user data.
-     */
-    private final UsersRepository usersRepository;
-
-    /**
-     * Constructs a new UserAuditorAware instance.
-     *
-     * @param usersRepository the repository for accessing user data, must not be null
-     */
-    public UserAuditorAware(UsersRepository usersRepository) {
-        this.usersRepository = usersRepository;
-    }
+public class UserAuditorAware implements ReactiveAuditorAware<UserAuditor>, BeforeConvertCallback<AbstractEntity<?>> {
 
     /**
      * Retrieves the current auditor information as a {@link UserAuditor} wrapped in a non-null {@link Mono}.
      * This method accesses the security details from the execution context and maps them
-     * to a {@link UserAuditor} instance using the {@link UserAuditor#withDetails(SecurityDetails)} method.
+     * to a {@link UserAuditor} instance using the  method.
      * It is particularly useful for auditing user actions within a reactive workflow.
      *
      * @return A {@link Mono} emitting the {@link UserAuditor} representing the current auditor details,
@@ -62,22 +40,23 @@ public class UserAuditorAware implements ReactiveAuditorAware<UserAuditor>, Audi
     }
 
     /**
-     * Loads a user by their unique code using a cached from.
-     * <p>
-     * This method retrieves a user from the repository based on the provided code.
-     * It utilizes a cached form to improve performance, reducing the need for repeated database hits
-     * for the same code. If a user with the given code is found, it is emitted as a single value in a {@link Mono}.
-     * If no user is found, an empty {@link Mono} is returned.
+     * Defaults {@link AbstractEntity#getTenantCode()} from the current auditor's tenant on write,
+     * leaving an explicitly supplied tenant code intact (e.g. for system administrators).
      *
-     * @param code The unique code used to identify the user.
-     * @return A {@link Mono} that emits a single {@link User} object if found, or an empty {@link Mono} if no user matches the code.
+     * @param entity the entity about to be converted
+     * @param table  the target table
+     * @return a {@link Mono} emitting the entity with its tenant code resolved
      */
-    @Cacheable(key = "#code", condition = "#code != null", unless = "#result == null")
-    public Mono<UserAuditor> loadByCode(UUID code) {
-        if (code == null) {
-            return Mono.empty();
+    @Override
+    public Mono<AbstractEntity<?>> onBeforeConvert(AbstractEntity<?> entity, SqlIdentifier table) {
+        if (entity.getTenantCode() != null) {
+            return Mono.just(entity);
         }
-        return this.usersRepository.findByCode(code)
-                .map(user -> UserAuditor.of(user.getCode(), user.getName()));
+        return this.getCurrentAuditor()
+                .<AbstractEntity<?>>map(auditor -> {
+                    entity.setTenantCode(auditor.tenantCode());
+                    return entity;
+                })
+                .defaultIfEmpty(entity);
     }
 }

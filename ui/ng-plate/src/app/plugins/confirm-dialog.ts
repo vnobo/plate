@@ -1,4 +1,5 @@
-import { Component, input } from '@angular/core';
+import { Component, ElementRef, inject, input } from '@angular/core';
+import { closeContainingModal } from './modals';
 
 /** Tabler-styled confirmation body; resolves via the `onResult` callback. */
 @Component({
@@ -24,6 +25,7 @@ import { Component, input } from '@angular/core';
   `,
 })
 export class ConfirmDialogComponent {
+  private readonly _el = inject(ElementRef);
   message = input.required<string>();
   confirmText = input('OK');
   cancelText = input('Cancel');
@@ -33,10 +35,6 @@ export class ConfirmDialogComponent {
 
   close(ok: boolean): void {
     this.onResult()?.(ok);
-    if (typeof document === 'undefined') {
-      return;
-    }
-    const el = document.getElementById('exampleModal');
-    tabler?.Modal?.getOrCreateInstance(el)?.hide();
+    closeContainingModal(this._el.nativeElement);
   }
 }

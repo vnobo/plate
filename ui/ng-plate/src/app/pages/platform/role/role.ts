@@ -164,49 +164,76 @@ export class Role {
 
   protected onDeleteGroup(group: Group): void {
     if (!group.code || group.id == null) return;
-    if (!confirm(`Are you sure you want to delete role "${group.name ?? group.code}"? Its authorities and members will be removed as well.`)) {
-      return;
-    }
-    this._http
-      .delete<void>(environment.secApiPath + '/groups/delete', {
-        body: { id: group.id, code: group.code },
+    this._modal
+      .confirm({
+        title: 'Delete Role',
+        message: `Are you sure you want to delete role "${group.name ?? group.code}"? Its authorities and members will be removed as well.`,
+        confirmText: 'Delete',
+        danger: true,
       })
-      .pipe(
-        tap(() => this._message.success('Role deleted')),
-        delay(800),
-        takeUntilDestroyed(this._destroyRef),
-      )
-      .subscribe(() => {
-        this.groupsResource.reload();
-        if (this.selectedCode() === group.code) this.selectedGroup.set(null);
+      .then((ok) => {
+        if (!ok) return;
+        this._http
+          .delete<void>(environment.secApiPath + '/groups/delete', {
+            body: { id: group.id, code: group.code },
+          })
+          .pipe(
+            tap(() => this._message.success('Role deleted')),
+            delay(800),
+            takeUntilDestroyed(this._destroyRef),
+          )
+          .subscribe(() => {
+            this.groupsResource.reload();
+            if (this.selectedCode() === group.code) this.selectedGroup.set(null);
+          });
       });
   }
 
   protected onDeleteAuthority(item: GroupAuthority): void {
     if (item.id == null) return;
-    this._http
-      .delete<void>(environment.secApiPath + '/groups/authorities/delete', {
-        body: { id: item.id, code: item.code },
+    this._modal
+      .confirm({
+        title: 'Remove Permission',
+        message: `Are you sure you want to remove permission "${item.authority ?? ''}" from this role?`,
+        confirmText: 'Remove',
+        danger: true,
       })
-      .pipe(
-        tap(() => this._message.success('Permission removed')),
-        delay(600),
-        takeUntilDestroyed(this._destroyRef),
-      )
-      .subscribe(() => this.authoritiesResource.reload());
+      .then((ok) => {
+        if (!ok) return;
+        this._http
+          .delete<void>(environment.secApiPath + '/groups/authorities/delete', {
+            body: { id: item.id, code: item.code },
+          })
+          .pipe(
+            tap(() => this._message.success('Permission removed')),
+            delay(600),
+            takeUntilDestroyed(this._destroyRef),
+          )
+          .subscribe(() => this.authoritiesResource.reload());
+      });
   }
 
   protected onDeleteMember(item: GroupMember): void {
     if (item.id == null) return;
-    this._http
-      .delete<void>(environment.secApiPath + '/groups/members/delete', {
-        body: { id: item.id, code: item.code },
+    this._modal
+      .confirm({
+        title: 'Remove Member',
+        message: `Are you sure you want to remove "${item.name ?? item.userCode ?? ''}" from this role?`,
+        confirmText: 'Remove',
+        danger: true,
       })
-      .pipe(
-        tap(() => this._message.success('Member removed')),
-        delay(600),
-        takeUntilDestroyed(this._destroyRef),
-      )
-      .subscribe(() => this.membersResource.reload());
+      .then((ok) => {
+        if (!ok) return;
+        this._http
+          .delete<void>(environment.secApiPath + '/groups/members/delete', {
+            body: { id: item.id, code: item.code },
+          })
+          .pipe(
+            tap(() => this._message.success('Member removed')),
+            delay(600),
+            takeUntilDestroyed(this._destroyRef),
+          )
+          .subscribe(() => this.membersResource.reload());
+      });
   }
 }

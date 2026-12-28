@@ -2,8 +2,6 @@ package com.plate.boot.security;
 
 import com.plate.boot.commons.utils.BeanUtils;
 import com.plate.boot.commons.utils.ContextUtils;
-import com.plate.boot.security.captcha.CaptchaFilter;
-import com.plate.boot.security.captcha.CaptchaRepository;
 import com.plate.boot.security.oauth2.Oauth2SuccessHandler;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
@@ -45,6 +43,8 @@ import org.springframework.session.ReactiveSessionRepository;
 import org.springframework.session.Session;
 import org.springframework.session.security.SpringSessionBackedReactiveSessionRegistry;
 import org.springframework.web.ErrorResponse;
+import org.springframework.web.reactive.config.WebFluxConfigurer;
+import org.springframework.web.reactive.result.method.annotation.ArgumentResolverConfigurer;
 import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
 
@@ -61,7 +61,7 @@ import java.util.Set;
 @Configuration(proxyBeanMethods = false)
 @EnableReactiveMethodSecurity
 @RequiredArgsConstructor
-public class SecurityConfiguration {
+public class SecurityConfiguration implements WebFluxConfigurer {
 
     private final ServerSecurityContextRepository securityContextRepository =
             new WebSessionServerSecurityContextRepository();
@@ -100,17 +100,9 @@ public class SecurityConfiguration {
         return ContextUtils.createDelegatingPasswordEncoder("bcrypt");
     }
 
-    /**
-     * Registers the captcha protection filter. It only matches {@code /oauth2/token} requests, so it is
-     * inert for the current Basic/OAuth2 login endpoints, but restoring the bean keeps the protection
-     * wired and verified by {@code ApplicationContextTests}.
-     *
-     * @param captchaRepository the captcha token store
-     * @return the captcha filter bean
-     */
-    @Bean
-    public CaptchaFilter captchaFilter(CaptchaRepository captchaRepository) {
-        return new CaptchaFilter(captchaRepository);
+    @Override
+    public void configureArgumentResolvers(ArgumentResolverConfigurer configurer) {
+        configurer.addCustomResolver(new TenantScopeArgumentResolver());
     }
 
     /**

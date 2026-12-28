@@ -3,6 +3,7 @@ import {
   computed,
   DestroyRef,
   effect,
+  ElementRef,
   inject,
   input,
   linkedSignal,
@@ -10,7 +11,7 @@ import {
 } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { FormField, form, email, required, submit, disabled } from '@angular/forms/signals';
-import { MessageService } from '@app/plugins';
+import { closeContainingModal, MessageService } from '@app/plugins';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { delay, tap } from 'rxjs';
 import { User } from './user.types';
@@ -21,7 +22,8 @@ import { environment } from '@envs/env';
   imports: [FormField],
   template: `
     <div class="container-fluid">
-      <form (ngSubmit)="onSubmit()" class="form-wrapper">
+      <!-- Native submit prevented explicitly: without FormsModule, (ngSubmit) never fires and a native GET would put form fields in the URL. -->
+      <form novalidate (submit)="$event.preventDefault(); onSubmit()" class="form-wrapper">
         <div class="row mb-3">
           <div class="col-lg-6">
             <label class="form-label" for="username">Username</label>
@@ -142,6 +144,7 @@ export class UserForm {
   private readonly _http = inject(HttpClient);
   private readonly _message = inject(MessageService);
   private readonly _destroyRef = inject(DestroyRef);
+  private readonly _el = inject(ElementRef);
 
   isSubmitting = signal(false);
   passwordError = signal('');
@@ -240,11 +243,7 @@ export class UserForm {
   }
 
   private closeModal() {
-    const el = document.getElementById('exampleModal');
-    if (el) {
-      const instance = tabler?.Modal?.getOrCreateInstance(el);
-      instance?.hide();
-    }
+    closeContainingModal(this._el.nativeElement);
   }
 
   resetForm() {

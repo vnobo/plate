@@ -1,9 +1,12 @@
 package com.plate.boot.relational.dictionaries;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.plate.boot.commons.base.TenantScopeAware;
 import com.plate.boot.commons.utils.BeanUtils;
 import jakarta.validation.constraints.NotBlank;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
+import org.springframework.data.annotation.Transient;
 import org.springframework.data.relational.core.query.Criteria;
 import org.springframework.util.ObjectUtils;
 import org.springframework.util.StringUtils;
@@ -12,6 +15,8 @@ import tools.jackson.databind.JsonNode;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+
+import static com.plate.boot.commons.utils.ContextUtils.DEFAULT_UUID_CODE;
 
 /**
  * Request object for Dictionary operations including search, create, update, and delete.
@@ -27,7 +32,7 @@ import java.util.UUID;
  */
 @Data
 @EqualsAndHashCode(callSuper = false)
-public class DictionaryReq {
+public class DictionaryReq implements TenantScopeAware {
 
     /**
      * Dictionary unique identifier
@@ -48,6 +53,13 @@ public class DictionaryReq {
      * Tenant code for multi-tenancy filtering
      */
     private UUID tenantCode;
+
+    /**
+     * Tenant scope stamped from the security context for GET queries
+     */
+    @Transient
+    @JsonIgnore
+    private UUID securityCode;
 
     /**
      * Dictionary type for grouping
@@ -113,7 +125,8 @@ public class DictionaryReq {
      * Combines multiple search conditions using AND logic.
      * <p>
      * Supported criteria:
-     * - Exact match: id, code, pcode, tenantCode, dictType, dictKey
+     * - Exact match: id, code, pcode, dictType, dictKey
+     * - Tenant scope: tenantCode or securityCode with shared default tenant
      * - Equals match: enabled
      * - Pattern match: dictValue, dictLabel (case-insensitive LIKE)
      *
@@ -134,8 +147,9 @@ public class DictionaryReq {
             criteriaList.add(Criteria.where("pcode").is(this.pcode));
         }
 
-        if (!ObjectUtils.isEmpty(this.tenantCode)) {
-            criteriaList.add(Criteria.where("tenantCode").is(this.tenantCode));
+        UUID scopedTenant = ObjectUtils.isEmpty(this.tenantCode) ? this.securityCode : this.tenantCode;
+        if (!ObjectUtils.isEmpty(scopedTenant)) {
+            criteriaList.add(Criteria.where("tenantCode").in(List.of(scopedTenant, DEFAULT_UUID_CODE)));
         }
 
         if (StringUtils.hasText(this.dictType)) {

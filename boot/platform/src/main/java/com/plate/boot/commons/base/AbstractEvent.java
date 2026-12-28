@@ -2,6 +2,7 @@ package com.plate.boot.commons.base;
 
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
+import org.jspecify.annotations.NullMarked;
 import org.springframework.core.ResolvableType;
 import org.springframework.data.relational.core.mapping.event.AbstractRelationalEvent;
 
@@ -45,7 +46,7 @@ public abstract class AbstractEvent<E> extends AbstractRelationalEvent<E> {
      * @return the resolvable type
      */
     @Override
-    public ResolvableType getResolvableType() {
+    public @NullMarked ResolvableType getResolvableType() {
         return ResolvableType.forType(getType());
     }
 
@@ -55,7 +56,7 @@ public abstract class AbstractEvent<E> extends AbstractRelationalEvent<E> {
      * @return the entity
      */
     @Override
-    public E getEntity() {
+    public @NullMarked E getEntity() {
         return this.entity;
     }
 
@@ -66,7 +67,7 @@ public abstract class AbstractEvent<E> extends AbstractRelationalEvent<E> {
      */
     @SuppressWarnings("unchecked")
     @Override
-    public Class<E> getType() {
+    public @NullMarked Class<E> getType() {
         return (Class<E>) this.getClass();
     }
 

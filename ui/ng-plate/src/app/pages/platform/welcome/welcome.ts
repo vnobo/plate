@@ -11,7 +11,7 @@ import { User } from '../users/user.types';
 interface PieSlice {
   label: string;
   value: number;
-  /** Tabler text-color utility class; SVG uses stroke=currentColor to inherit the color. */
+  /** Seasonal chart palette class (chart-N maps to --plate-chart-N). */
   color: string;
   percent: number;
   percentText: string;
@@ -125,16 +125,16 @@ export class PlatformWelcome {
 
     return [
       this.toChart('users', 'User Distribution', [
-        { label: 'Enabled', value: this.count(this.usersEnabled), color: 'text-green' },
-        { label: 'Disabled', value: this.count(this.usersDisabled), color: 'text-red' },
+        { label: 'Enabled', value: this.count(this.usersEnabled), color: 'chart-1' },
+        { label: 'Disabled', value: this.count(this.usersDisabled), color: 'chart-2' },
       ]),
       this.toChart('tenants', 'Tenant Distribution', [
-        { label: 'Root Tenant', value: tenantsRoot, color: 'text-primary' },
-        { label: 'Sub Tenant', value: Math.max(tenantsTotal - tenantsRoot, 0), color: 'text-azure' },
+        { label: 'Root Tenant', value: tenantsRoot, color: 'chart-3' },
+        { label: 'Sub Tenant', value: Math.max(tenantsTotal - tenantsRoot, 0), color: 'chart-4' },
       ]),
       this.toChart('groups', 'Role Distribution', [
-        { label: 'Top-level Role', value: groupsRoot, color: 'text-indigo' },
-        { label: 'Sub Role', value: Math.max(groupsTotal - groupsRoot, 0), color: 'text-cyan' },
+        { label: 'Top-level Role', value: groupsRoot, color: 'chart-5' },
+        { label: 'Sub Role', value: Math.max(groupsTotal - groupsRoot, 0), color: 'chart-6' },
       ]),
     ];
   });

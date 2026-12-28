@@ -1,11 +1,11 @@
 <div class="page-header d-print-none">
-  <div class="row align-items-center">
+  <div class="row g-2 align-items-center">
     <div class="col">
       <div class="page-pretitle">Overview</div>
       <h2 class="page-title">Platform Welcome</h2>
-      <div class="text-secondary mt-1">Welcome back, {{ user.name() }}</div>
+      <div class="page-subtitle">Welcome back, {{ user.name() }}</div>
     </div>
-    <div class="col-auto ms-auto">
+    <div class="col-auto ms-auto d-print-none">
       <span class="badge bg-primary-lt">Plate Console</span>
     </div>
   </div>
@@ -16,8 +16,10 @@
     <div class="col-md-6 col-lg-4">
       <div class="card h-100">
         <div class="card-header">
-          <h3 class="card-title">{{ chart.title }}</h3>
-          <p class="card-subtitle">Total: {{ chart.total }}</p>
+          <div>
+            <h3 class="card-title">{{ chart.title }}</h3>
+            <p class="card-subtitle">Total: {{ chart.total }}</p>
+          </div>
         </div>
         <div class="card-body">
           @if (isLoading()) {

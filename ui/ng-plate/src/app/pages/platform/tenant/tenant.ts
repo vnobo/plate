@@ -223,21 +223,30 @@ export class Tenants {
     if (!tenant.code || tenant.id == null) {
       return;
     }
-    if (!confirm(`Are you sure you want to delete tenant "${tenant.name ?? tenant.code}"? This action cannot be undone.`)) {
-      return;
-    }
-    this._http
-      .delete<void>(environment.secApiPath + '/tenants/delete', {
-        body: { id: tenant.id, code: tenant.code },
+    this._modal
+      .confirm({
+        title: 'Delete Tenant',
+        message: `Are you sure you want to delete tenant "${tenant.name ?? tenant.code}"? This action cannot be undone.`,
+        confirmText: 'Delete',
+        danger: true,
       })
-      .pipe(
-        tap(() => this._message.success('Tenant deleted')),
-        delay(800),
-        takeUntilDestroyed(this._destroyRef),
-      )
-      .subscribe(() => {
-        this.tenantResource.reload();
-        this.parentResource.reload();
+      .then((ok) => {
+        if (!ok) {
+          return;
+        }
+        this._http
+          .delete<void>(environment.secApiPath + '/tenants/delete', {
+            body: { id: tenant.id, code: tenant.code },
+          })
+          .pipe(
+            tap(() => this._message.success('Tenant deleted')),
+            delay(800),
+            takeUntilDestroyed(this._destroyRef),
+          )
+          .subscribe(() => {
+            this.tenantResource.reload();
+            this.parentResource.reload();
+          });
       });
   }
 

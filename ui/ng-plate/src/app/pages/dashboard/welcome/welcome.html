@@ -1,11 +1,11 @@
 <div class="page-header d-print-none">
-  <div class="row align-items-center">
+  <div class="row g-2 align-items-center">
     <div class="col">
       <div class="page-pretitle">Overview</div>
       <h2 class="page-title">Dashboard</h2>
-      <div class="text-secondary mt-1">Welcome back, {{ user.name() }}</div>
+      <div class="page-subtitle">Welcome back, {{ user.name() }}</div>
     </div>
-    <div class="col-auto ms-auto">
+    <div class="col-auto ms-auto d-print-none">
       <span class="badge bg-primary-lt">Plate Console</span>
     </div>
   </div>
@@ -17,7 +17,7 @@
       <a [routerLink]="m.link" class="card card-sm card-link">
         <div class="card-body">
           <div class="d-flex align-items-center">
-            <span class="bg-primary text-white avatar me-3">
+            <span class="avatar bg-primary-lt me-3">
               @switch (m.icon) {
                 @case ('users') {
                   <svg
@@ -86,7 +86,7 @@
               }
             </span>
             <div>
-              <div class="font-weight-medium">{{ m.title }}</div>
+              <div class="fw-medium">{{ m.title }}</div>
               <div class="text-secondary small">{{ m.desc }}</div>
             </div>
           </div>
