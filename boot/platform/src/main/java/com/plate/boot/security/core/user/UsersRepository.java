@@ -21,6 +21,21 @@ public interface UsersRepository extends R2dbcRepository<@NonNull User, @NonNull
     Mono<User> findByCode(UUID code);
 
     /**
+     * Finds a user by code within the given tenant.
+     */
+    Mono<User> findByCodeAndTenantCode(UUID code, UUID tenantCode);
+
+    /**
+     * Finds a user by id within the given tenant.
+     */
+    Mono<User> findByIdAndTenantCode(Long id, UUID tenantCode);
+
+    /**
+     * Finds a user by username within the given tenant.
+     */
+    Mono<User> findByUsernameAndTenantCode(String username, UUID tenantCode);
+
+    /**
      * Finds a user by their username.
      *
      * @param username The username of the user to find.

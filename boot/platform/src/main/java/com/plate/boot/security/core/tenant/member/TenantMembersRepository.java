@@ -15,6 +15,11 @@ import java.util.UUID;
 public interface TenantMembersRepository extends R2dbcRepository<TenantMember, Long> {
 
     /**
+     * Finds a tenant membership by id within the given tenant.
+     */
+    Mono<TenantMember> findByIdAndTenantCode(Long id, UUID tenantCode);
+
+    /**
      * Deletes records from the database based on the provided tenantCode.
      *
      * @param tenantCode the tenantCode to delete by

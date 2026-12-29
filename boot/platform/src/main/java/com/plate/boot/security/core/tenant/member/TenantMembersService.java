@@ -2,6 +2,7 @@ package com.plate.boot.security.core.tenant.member;
 
 import com.plate.boot.commons.query.QueryFragment;
 import com.plate.boot.commons.utils.DatabaseUtils;
+import com.plate.boot.commons.utils.TenantWriteScope;
 import com.plate.boot.security.core.tenant.TenantEvent;
 import com.plate.boot.security.core.user.UserEvent;
 import lombok.RequiredArgsConstructor;
@@ -82,24 +83,29 @@ public class TenantMembersService {
     @CacheEvict(allEntries = true)
     @Transactional(rollbackFor = Exception.class)
     public Mono<TenantMember> operate(TenantMemberReq request) {
-        var tenantMemberMono = DatabaseUtils.ENTITY_TEMPLATE.selectOne(Query.query(request.toCriteria()), TenantMember.class)
-                .defaultIfEmpty(request.toMemberTenant());
-        tenantMemberMono = tenantMemberMono.flatMap(old -> {
-            old.setEnabled(true);
-            return this.tenantMembersRepository.save(old);
+        return TenantWriteScope.stamp(request).flatMap(scoped -> {
+            var tenantMemberMono = DatabaseUtils.ENTITY_TEMPLATE
+                    .selectOne(Query.query(scoped.toCriteria()), TenantMember.class)
+                    .switchIfEmpty(Mono.defer(() -> Mono.just(scoped.toMemberTenant())))
+                    .flatMap(old -> {
+                        old.setTenantCode(scoped.getTenantCode());
+                        old.setEnabled(true);
+                        return this.tenantMembersRepository.save(old);
+                    });
+            return userDefaultTenant(scoped.getUserCode(), scoped.getTenantCode()).then(tenantMemberMono);
         });
-        return userDefaultTenant(request.getUserCode()).then(tenantMemberMono);
     }
 
     /**
-     * Updates the default tenant status for a user.
-     * Sets all tenant memberships for the user to disabled.
+     * Updates the default tenant status for a user within the target tenant.
+     * Sets the user's memberships in that tenant to disabled before enabling the target one.
      *
-     * @param userCode the unique identifier of the user
+     * @param userCode   the unique identifier of the user
+     * @param tenantCode the tenant boundary for the update
      * @return a Mono indicating completion of the update operation
      */
-    private Mono<Void> userDefaultTenant(UUID userCode) {
-        Query query = Query.query(Criteria.where("userCode").is(userCode));
+    private Mono<Void> userDefaultTenant(UUID userCode, UUID tenantCode) {
+        Query query = Query.query(Criteria.where("userCode").is(userCode).and("tenantCode").is(tenantCode));
         Update update = Update.update("enabled", false);
         return DatabaseUtils.ENTITY_TEMPLATE.update(TenantMember.class).matching(query).apply(update).then();
     }
@@ -111,7 +117,13 @@ public class TenantMembersService {
      * @return a Mono indicating completion of the delete operation
      */
     public Mono<Void> delete(TenantMemberReq request) {
-        return this.tenantMembersRepository.delete(request.toMemberTenant());
+        return TenantWriteScope.tenant().flatMap(scope -> {
+            if (scope.isEmpty()) {
+                return this.tenantMembersRepository.delete(request.toMemberTenant());
+            }
+            return this.tenantMembersRepository.findByIdAndTenantCode(request.getId(), scope.get())
+                    .flatMap(this.tenantMembersRepository::delete);
+        });
     }
 
     /**

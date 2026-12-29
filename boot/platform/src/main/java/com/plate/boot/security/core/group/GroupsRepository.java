@@ -20,4 +20,14 @@ public interface GroupsRepository extends R2dbcRepository<Group, Integer> {
      * @return Mono containing the found Group or empty if not found
      */
     Mono<Group> findByCode(UUID code);
+
+    /**
+     * Finds a group by code within the given tenant.
+     */
+    Mono<Group> findByCodeAndTenantCode(UUID code, UUID tenantCode);
+
+    /**
+     * Finds a group by id within the given tenant.
+     */
+    Mono<Group> findByIdAndTenantCode(Integer id, UUID tenantCode);
 }

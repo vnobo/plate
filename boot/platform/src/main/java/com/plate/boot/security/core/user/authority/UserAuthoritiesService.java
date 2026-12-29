@@ -2,6 +2,8 @@ package com.plate.boot.security.core.user.authority;
 
 import com.plate.boot.commons.exception.RestServerException;
 import com.plate.boot.commons.utils.DatabaseUtils;
+import com.plate.boot.commons.utils.TenantWriteScope;
+import com.plate.boot.security.core.user.UsersRepository;
 import com.plate.boot.relational.menus.MenuEvent;
 import com.plate.boot.security.core.user.UserEvent;
 import lombok.RequiredArgsConstructor;
@@ -36,6 +38,7 @@ import java.util.Set;
 public class UserAuthoritiesService {
 
     private final UserAuthoritiesRepository authoritiesRepository;
+    private final UsersRepository usersRepository;
 
     /**
      * Searches for user authorities based on the given request parameters.
@@ -59,9 +62,14 @@ public class UserAuthoritiesService {
      */
     @CacheEvict(cacheNames = "user-authorities", allEntries = true)
     public Mono<UserAuthority> operate(UserAuthorityReq request) {
-        return this.authoritiesRepository
-                .findByUserCodeAndAuthority(request.getUserCode(), request.getAuthority())
-                .switchIfEmpty(Mono.defer(() -> this.save(request.toAuthority())));
+        return TenantWriteScope.stamp(request)
+                .flatMap(this::verifyTargetUser)
+                .flatMap(scoped -> TenantWriteScope.<UserAuthority>find(
+                        () -> this.authoritiesRepository.findByUserCodeAndAuthority(
+                                scoped.getUserCode(), scoped.getAuthority()),
+                        tenant -> this.authoritiesRepository.findByUserCodeAndAuthorityAndTenantCode(
+                                scoped.getUserCode(), scoped.getAuthority(), tenant))
+                        .switchIfEmpty(Mono.defer(() -> this.save(scoped.toAuthority()))));
     }
 
     /**
@@ -72,7 +80,8 @@ public class UserAuthoritiesService {
      */
     @CacheEvict(cacheNames = "user-authorities", allEntries = true)
     public Mono<Void> delete(UserAuthorityReq request) {
-        return this.authoritiesRepository.findById(request.getId())
+        return TenantWriteScope.<UserAuthority>find(() -> this.authoritiesRepository.findById(request.getId()),
+                        tenant -> this.authoritiesRepository.findByIdAndTenantCode(request.getId(), tenant))
                 .flatMap(this.authoritiesRepository::delete);
     }
 
@@ -92,14 +101,27 @@ public class UserAuthoritiesService {
                 return Mono.error(RestServerException.withStatus(HttpStatus.BAD_REQUEST, "Id must not be null!",
                         new IllegalArgumentException("User authority ID must not be null for existing entities")));
             }
-            return this.authoritiesRepository.findById(userAuthority.getId())
+            return TenantWriteScope.<UserAuthority>find(() -> this.authoritiesRepository.findById(userAuthority.getId()),
+                            tenant -> this.authoritiesRepository.findByIdAndTenantCode(userAuthority.getId(), tenant))
                     .flatMap(old -> {
                         userAuthority.setCode(old.getCode());
+                        userAuthority.setTenantCode(old.getTenantCode());
                         userAuthority.setCreatedAt(old.getCreatedAt());
                         userAuthority.setCreatedBy(old.getCreatedBy());
                         return this.authoritiesRepository.save(userAuthority);
                     });
         }
+    }
+
+    private Mono<UserAuthorityReq> verifyTargetUser(UserAuthorityReq request) {
+        return TenantWriteScope.tenant().flatMap(scope -> {
+            if (scope.isEmpty()) {
+                return Mono.just(request);
+            }
+            return this.usersRepository.findByCodeAndTenantCode(request.getUserCode(), scope.get())
+                    .switchIfEmpty(Mono.error(TenantWriteScope.forbidden()))
+                    .thenReturn(request);
+        });
     }
 
     /**

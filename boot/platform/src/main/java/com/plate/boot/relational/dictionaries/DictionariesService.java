@@ -4,6 +4,7 @@ import com.plate.boot.commons.exception.RestServerException;
 import com.plate.boot.commons.utils.BeanUtils;
 import com.plate.boot.commons.utils.ContextUtils;
 import com.plate.boot.commons.utils.DatabaseUtils;
+import com.plate.boot.commons.utils.TenantWriteScope;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.cache.annotation.CacheConfig;
@@ -19,6 +20,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
+
+import java.util.UUID;
 
 /**
  * Service class for managing Dictionary entities.
@@ -127,16 +130,19 @@ public class DictionariesService {
     @Transactional(rollbackFor = Exception.class)
     public Mono<Dictionary> add(DictionaryReq request) {
         log.debug("Dictionary add request: {}", request);
-        
-        var existsMono = this.dictionariesRepository.findByTenantCodeAndDictTypeAndDictKey(
-            request.getTenantCode(), request.getDictType(), request.getDictKey());
-        
-        existsMono = existsMono.flatMap(_ -> Mono.error(RestServerException.withStatus(HttpStatus.CONFLICT,
-            "Dictionary [" + request.getDictType() + ":" + request.getDictKey() + "] already exists",
-            new IllegalArgumentException("Duplicate dictionary entry with type: " + request.getDictType()
-                + ", key: " + request.getDictKey()))));
-        
-        return existsMono.switchIfEmpty(Mono.defer(() -> this.operate(request)));
+
+        return TenantWriteScope.resolveForWrite(request.getTenantCode()).flatMap(targetTenant -> {
+            request.setTenantCode(targetTenant);
+            var existsMono = this.dictionariesRepository.findByTenantCodeAndDictTypeAndDictKey(
+                targetTenant, request.getDictType(), request.getDictKey());
+
+            existsMono = existsMono.flatMap(_ -> Mono.error(RestServerException.withStatus(HttpStatus.CONFLICT,
+                "Dictionary [" + request.getDictType() + ":" + request.getDictKey() + "] already exists",
+                new IllegalArgumentException("Duplicate dictionary entry with type: " + request.getDictType()
+                    + ", key: " + request.getDictKey()))));
+
+            return existsMono.switchIfEmpty(Mono.defer(() -> this.operate(request)));
+        });
     }
 
     /**
@@ -150,14 +156,15 @@ public class DictionariesService {
     @Transactional(rollbackFor = Exception.class)
     public Mono<Dictionary> modify(DictionaryReq request) {
         log.debug("Dictionary modify request: {}", request);
-        
-        var oldDictMono = this.dictionariesRepository.findByCode(request.getCode())
+
+        var oldDictMono = this.findByCodeScoped(request.getCode())
             .switchIfEmpty(Mono.error(RestServerException.withStatus(HttpStatus.NOT_FOUND,
                 "Dictionary [" + request.getCode() + "] not found",
                 new IllegalArgumentException("Dictionary does not exist with code: " + request.getCode()))));
-        
+
         return oldDictMono.flatMap(old -> {
             request.setId(old.getId());
+            request.setTenantCode(old.getTenantCode());
             return this.operate(request);
         });
     }
@@ -173,15 +180,25 @@ public class DictionariesService {
     public Mono<Dictionary> operate(DictionaryReq request) {
         log.debug("Dictionary operate request: {}", request);
 
-        return this.dictionariesRepository.findByCode(request.getCode())
-            .switchIfEmpty(Mono.defer(() -> this.dictionariesRepository
-                .findByTenantCodeAndDictTypeAndDictKey(request.getTenantCode(),
-                    request.getDictType(), request.getDictKey())))
-            .defaultIfEmpty(request.toDictionary())
-            .flatMap(dictionary -> {
-                BeanUtils.copyProperties(request, dictionary, true);
-                return this.save(dictionary);
-            });
+        return TenantWriteScope.resolveForWrite(request.getTenantCode()).flatMap(targetTenant -> {
+            Mono<Dictionary> existingMono = this.findByCodeScoped(request.getCode())
+                .switchIfEmpty(Mono.defer(() -> this.dictionariesRepository
+                    .findByTenantCodeAndDictTypeAndDictKey(targetTenant,
+                        request.getDictType(), request.getDictKey())));
+
+            return existingMono
+                .switchIfEmpty(Mono.defer(() -> {
+                    request.setTenantCode(targetTenant);
+                    return Mono.just(request.toDictionary());
+                }))
+                .flatMap(dictionary -> {
+                    UUID tenant = dictionary.getTenantCode() != null ? dictionary.getTenantCode() : targetTenant;
+                    request.setTenantCode(tenant);
+                    BeanUtils.copyProperties(request, dictionary, true);
+                    dictionary.setTenantCode(tenant);
+                    return this.save(dictionary);
+                });
+        });
     }
 
     /**
@@ -196,11 +213,14 @@ public class DictionariesService {
             return this.dictionariesRepository.save(dictionary)
                 .doOnNext(res -> ContextUtils.eventPublisher(DictionaryEvent.insert(res)));
         } else {
-            return this.dictionariesRepository.findById(dictionary.getId()).flatMap(old -> {
-                dictionary.setCode(old.getCode());
-                dictionary.setCreatedAt(old.getCreatedAt());
-                return this.dictionariesRepository.save(dictionary);
-            }).doOnNext(res -> ContextUtils.eventPublisher(DictionaryEvent.update(res)));
+            return TenantWriteScope.<Dictionary>find(() -> this.dictionariesRepository.findById(dictionary.getId()),
+                    tenant -> this.dictionariesRepository.findByIdAndTenantCode(dictionary.getId(), tenant))
+                .flatMap(old -> {
+                    dictionary.setCode(old.getCode());
+                    dictionary.setTenantCode(old.getTenantCode());
+                    dictionary.setCreatedAt(old.getCreatedAt());
+                    return this.dictionariesRepository.save(dictionary);
+                }).doOnNext(res -> ContextUtils.eventPublisher(DictionaryEvent.update(res)));
         }
     }
 
@@ -216,8 +236,13 @@ public class DictionariesService {
     public Mono<Void> delete(DictionaryReq request) {
         log.warn("Delete dictionary request: {}", request);
 
-        return this.dictionariesRepository.findByCode(request.getCode())
+        return this.findByCodeScoped(request.getCode())
             .doOnNext(res -> ContextUtils.eventPublisher(DictionaryEvent.delete(res)))
             .flatMap(this.dictionariesRepository::delete);
+    }
+
+    private Mono<Dictionary> findByCodeScoped(UUID code) {
+        return TenantWriteScope.find(() -> this.dictionariesRepository.findByCode(code),
+            tenant -> this.dictionariesRepository.findByCodeAndTenantCode(code, tenant));
     }
 }

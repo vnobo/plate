@@ -80,19 +80,41 @@ class UserAuditorAwareTest {
     }
 
     @Test
-    void onBeforeConvertKeepsExplicitTenantCode() {
+    void onBeforeConvertKeepsExplicitTenantCodeForSystemAdministrator() {
         UserAuditorAware service = new UserAuditorAware();
         UUID explicitTenant = UUID.randomUUID();
         User entity = new User();
         entity.setTenantCode(explicitTenant);
 
+        Authentication admin = authentication(UUID.randomUUID());
+        org.mockito.Mockito.doReturn(List.of(
+                new org.springframework.security.core.authority.SimpleGrantedAuthority(
+                        "ROLE_SYSTEM_ADMINISTRATORS"))).when(admin).getAuthorities();
+
         Mono<AbstractEntity<?>> result = service.onBeforeConvert(entity,
                         SqlIdentifier.unquoted("se_users"))
-                .contextWrite(ReactiveSecurityContextHolder.withAuthentication(authentication(UUID.randomUUID())));
+                .contextWrite(ReactiveSecurityContextHolder.withAuthentication(admin));
 
         StepVerifier.create(result)
                 .assertNext(converted -> assertThat(converted.getTenantCode()).isEqualTo(explicitTenant))
                 .verifyComplete();
+    }
+
+    @Test
+    void onBeforeConvertRejectsExplicitOtherTenantForNonAdmin() {
+        UserAuditorAware service = new UserAuditorAware();
+        UUID currentTenant = UUID.randomUUID();
+        User entity = new User();
+        entity.setTenantCode(UUID.randomUUID());
+
+        Mono<AbstractEntity<?>> result = service.onBeforeConvert(entity,
+                        SqlIdentifier.unquoted("se_users"))
+                .contextWrite(ReactiveSecurityContextHolder.withAuthentication(authentication(currentTenant)));
+
+        StepVerifier.create(result)
+                .expectErrorSatisfies(error -> assertThat(error)
+                        .isInstanceOf(com.plate.boot.commons.exception.RestServerException.class))
+                .verify();
     }
 
     @Test

@@ -2,6 +2,8 @@ package com.plate.boot.security.core.group.authority;
 
 
 import com.plate.boot.commons.utils.DatabaseUtils;
+import com.plate.boot.commons.utils.TenantWriteScope;
+import com.plate.boot.security.core.group.GroupsRepository;
 import com.plate.boot.relational.menus.MenuEvent;
 import com.plate.boot.security.core.group.GroupEvent;
 import lombok.RequiredArgsConstructor;
@@ -17,6 +19,7 @@ import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 import java.util.Set;
+import java.util.UUID;
 
 /**
  * Group Authorities Service
@@ -33,6 +36,7 @@ import java.util.Set;
 public class GroupAuthoritiesService {
 
     private final GroupAuthoritiesRepository authoritiesRepository;
+    private final GroupsRepository groupsRepository;
 
     /**
      * Search for group authorities based on the provided request criteria and pagination information
@@ -56,6 +60,17 @@ public class GroupAuthoritiesService {
      */
     @CacheEvict(allEntries = true)
     public Mono<GroupAuthority> operate(GroupAuthorityReq request) {
+        return TenantWriteScope.tenant().flatMap(scope -> {
+            if (scope.isEmpty()) {
+                return this.operateInternal(request);
+            }
+            UUID tenant = scope.get();
+            return this.requireGroup(request.getGroupCode(), tenant)
+                    .then(Mono.defer(() -> this.operateInternal(request)));
+        });
+    }
+
+    private Mono<GroupAuthority> operateInternal(GroupAuthorityReq request) {
         return this.authoritiesRepository
                 .findByGroupCodeAndAuthority(request.getGroupCode(), request.getAuthority())
                 .switchIfEmpty(Mono.defer(() -> this.save(request.toGroupAuthority())));
@@ -70,11 +85,24 @@ public class GroupAuthoritiesService {
     public Mono<GroupAuthority> save(GroupAuthority groupAuthority) {
         // Create new group authority
         if (groupAuthority.isNew()) {
-            return this.authoritiesRepository.save(groupAuthority);
+            return TenantWriteScope.tenant().flatMap(scope -> {
+                if (scope.isEmpty()) {
+                    return this.authoritiesRepository.save(groupAuthority);
+                }
+                return this.requireGroup(groupAuthority.getGroupCode(), scope.get())
+                        .then(Mono.defer(() -> this.authoritiesRepository.save(groupAuthority)));
+            });
         } else {
             // Update existing group authority
             return this.authoritiesRepository.findById(groupAuthority.getId())
-                    .flatMap(old -> this.authoritiesRepository.save(groupAuthority));
+                    .flatMap(old -> TenantWriteScope.tenant().flatMap(scope -> {
+                        if (scope.isEmpty()) {
+                            return this.authoritiesRepository.save(groupAuthority);
+                        }
+                        groupAuthority.setGroupCode(old.getGroupCode());
+                        return this.requireGroup(old.getGroupCode(), scope.get())
+                                .then(Mono.defer(() -> this.authoritiesRepository.save(groupAuthority)));
+                    }));
         }
     }
 
@@ -86,7 +114,20 @@ public class GroupAuthoritiesService {
      */
     @CacheEvict(allEntries = true)
     public Mono<Void> delete(GroupAuthorityReq request) {
-        return this.authoritiesRepository.delete(request.toGroupAuthority());
+        return TenantWriteScope.tenant().flatMap(scope -> {
+            if (scope.isEmpty()) {
+                return this.authoritiesRepository.delete(request.toGroupAuthority());
+            }
+            return this.authoritiesRepository.findById(request.getId())
+                    .flatMap(old -> this.requireGroup(old.getGroupCode(), scope.get())
+                            .then(Mono.defer(() -> this.authoritiesRepository.delete(old))));
+        });
+    }
+
+    private Mono<Void> requireGroup(UUID groupCode, UUID tenantCode) {
+        return this.groupsRepository.findByCodeAndTenantCode(groupCode, tenantCode)
+                .switchIfEmpty(Mono.error(TenantWriteScope.forbidden()))
+                .then();
     }
 
     @CacheEvict(allEntries = true)

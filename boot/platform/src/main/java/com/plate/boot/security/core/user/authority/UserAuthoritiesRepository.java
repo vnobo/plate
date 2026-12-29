@@ -34,6 +34,16 @@ public interface UserAuthoritiesRepository extends R2dbcRepository<UserAuthority
     Mono<UserAuthority> findByUserCodeAndAuthority(UUID userCode, String authority);
 
     /**
+     * Finds a user authority within the given tenant.
+     */
+    Mono<UserAuthority> findByUserCodeAndAuthorityAndTenantCode(UUID userCode, String authority, UUID tenantCode);
+
+    /**
+     * Finds a user authority by id within the given tenant.
+     */
+    Mono<UserAuthority> findByIdAndTenantCode(Integer id, UUID tenantCode);
+
+    /**
      * Deletes records from the database based on the provided authority values.
      *
      * @param authorities the list of authority values to delete by

@@ -5,6 +5,7 @@ import com.plate.boot.commons.query.QueryFragment;
 import com.plate.boot.commons.utils.BeanUtils;
 import com.plate.boot.commons.utils.ContextUtils;
 import com.plate.boot.commons.utils.DatabaseUtils;
+import com.plate.boot.commons.utils.TenantWriteScope;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.cache.annotation.CacheEvict;
@@ -20,6 +21,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
+
+import java.util.UUID;
 
 /**
  * User domain service, responsible for querying, creating, modifying, deleting and persisting users.
@@ -90,12 +93,15 @@ public class UsersService {
     @CacheEvict(cacheNames = "users", allEntries = true)
     @Transactional(rollbackFor = Exception.class)
     public Mono<@NonNull User> add(UserReq request) {
-        return this.usersRepository.existsByUsernameIgnoreCase(request.getUsername()).flatMap(exists -> {
-            if (exists) {
-                return Mono.error(RestServerException.withStatus(HttpStatus.CONFLICT, "User already exists",
-                        new UsernameNotFoundException("User by username [" + request.getUsername() + "] already exists")));
-            }
-            return this.operate(request);
+        return TenantWriteScope.resolveForWrite(request.getTenantCode()).flatMap(targetTenant -> {
+            request.setTenantCode(targetTenant);
+            return this.usersRepository.existsByUsernameIgnoreCase(request.getUsername()).flatMap(exists -> {
+                if (exists) {
+                    return Mono.error(RestServerException.withStatus(HttpStatus.CONFLICT, "User already exists",
+                            new UsernameNotFoundException("User by username [" + request.getUsername() + "] already exists")));
+                }
+                return this.operate(request);
+            });
         });
     }
 
@@ -114,12 +120,13 @@ public class UsersService {
     @CacheEvict(cacheNames = "users", allEntries = true)
     @Transactional(rollbackFor = Exception.class)
     public Mono<@NonNull User> modify(UserReq request) {
-        return this.usersRepository.findByUsername(request.getUsername())
+        return this.findByUsernameScoped(request.getUsername())
                 .switchIfEmpty(Mono.error(RestServerException.withStatus(HttpStatus.NOT_FOUND, "User not found",
                         new UsernameNotFoundException("User by username [" + request.getUsername() + "] not found!"))))
                 .flatMap(user -> {
                     request.setId(user.getId());
                     request.setCode(user.getCode());
+                    request.setTenantCode(user.getTenantCode());
                     request.setUsername(user.getUsername());
                     return this.operate(request);
                 });
@@ -137,6 +144,10 @@ public class UsersService {
      * @param request The UserReq containing the data to operate on, including the code for user identification
      *                and the password that may require encoding upgrade.
      * @return A Mono emitting the updated or newly created User after the operation is completed.
+     *
+     * <p>Eviction here covers external callers such as {@code SecurityManager#registerOrModifyUser}.
+     * Internal calls from {@link #add} and {@link #modify} are self-invocations that bypass the
+     * Spring cache proxy, so those entry methods declare their own eviction annotations.</p>
      */
     @CacheEvict(cacheNames = "users", allEntries = true)
     @Transactional(rollbackFor = Exception.class)
@@ -145,13 +156,22 @@ public class UsersService {
             request.setPassword(this.upgradeEncodingIfPassword(request.getPassword()));
         }
 
-        return this.usersRepository.findByCode(request.getCode())
-                .switchIfEmpty(Mono.defer(() -> this.usersRepository.findByUsername(request.getUsername())))
-                .defaultIfEmpty(request.toUser())
-                .flatMap(user -> {
-                    BeanUtils.copyProperties(request, user, true);
-                    return this.save(user);
-                });
+        return TenantWriteScope.resolveForWrite(request.getTenantCode()).flatMap(targetTenant -> {
+            Mono<User> existingMono = this.findByCodeScoped(request.getCode())
+                    .switchIfEmpty(Mono.defer(() -> this.findByUsernameScoped(request.getUsername())));
+            return existingMono
+                    .switchIfEmpty(Mono.defer(() -> {
+                        request.setTenantCode(targetTenant);
+                        return Mono.just(request.toUser());
+                    }))
+                    .flatMap(user -> {
+                        UUID tenant = user.getTenantCode() != null ? user.getTenantCode() : targetTenant;
+                        request.setTenantCode(tenant);
+                        BeanUtils.copyProperties(request, user, true);
+                        user.setTenantCode(tenant);
+                        return this.save(user);
+                    });
+        });
     }
 
     /**
@@ -164,7 +184,7 @@ public class UsersService {
     @CacheEvict(cacheNames = "users", allEntries = true)
     @Transactional(rollbackFor = Exception.class)
     public Mono<@NonNull Void> delete(UserReq request) {
-        return this.usersRepository.findByCode(request.getCode())
+        return this.findByCodeScoped(request.getCode())
                 .doOnNext(res -> ContextUtils.eventPublisher(UserEvent.delete(res)))
                 .flatMap(this.usersRepository::delete);
     }
@@ -187,10 +207,12 @@ public class UsersService {
                 return Mono.error(RestServerException.withStatus(HttpStatus.BAD_REQUEST, "Id must not be null!",
                         new IllegalArgumentException("User ID must not be null for existing entities")));
             }
-            return this.usersRepository.findById(user.getId()).switchIfEmpty(
-                            Mono.error(RestServerException.withStatus(HttpStatus.NOT_FOUND, "User not found",
-                                    new IllegalArgumentException("User not found with ID: " + user.getId()))))
+            return TenantWriteScope.<User>find(() -> this.usersRepository.findById(user.getId()),
+                            tenant -> this.usersRepository.findByIdAndTenantCode(user.getId(), tenant))
+                    .switchIfEmpty(Mono.error(RestServerException.withStatus(HttpStatus.NOT_FOUND, "User not found",
+                            new IllegalArgumentException("User not found with ID: " + user.getId()))))
                     .flatMap(old -> {
+                        user.setTenantCode(old.getTenantCode());
                         user.setPassword(old.getPassword());
                         user.setAccountExpired(old.getAccountExpired());
                         user.setAccountLocked(old.getAccountLocked());
@@ -198,6 +220,16 @@ public class UsersService {
                         return this.usersRepository.save(user);
                     }).doOnNext(res -> ContextUtils.eventPublisher(UserEvent.update(res)));
         }
+    }
+
+    private Mono<User> findByCodeScoped(UUID code) {
+        return TenantWriteScope.find(() -> this.usersRepository.findByCode(code),
+                tenant -> this.usersRepository.findByCodeAndTenantCode(code, tenant));
+    }
+
+    private Mono<User> findByUsernameScoped(String username) {
+        return TenantWriteScope.find(() -> this.usersRepository.findByUsername(username),
+                tenant -> this.usersRepository.findByUsernameAndTenantCode(username, tenant));
     }
 
     /**

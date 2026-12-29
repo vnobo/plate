@@ -6,6 +6,7 @@ import com.plate.boot.relational.menus.Menu;
 import com.plate.boot.relational.menus.MenuEvent;
 import com.plate.boot.security.core.group.Group;
 import com.plate.boot.security.core.group.GroupEvent;
+import com.plate.boot.security.core.group.GroupsRepository;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -42,6 +43,9 @@ class GroupAuthoritiesServiceTest {
 
     @Mock
     private GroupAuthoritiesRepository authoritiesRepository;
+
+    @Mock
+    private GroupsRepository groupsRepository;
 
     @InjectMocks
     private GroupAuthoritiesService service;

@@ -23,6 +23,21 @@ import static org.mockito.Mockito.when;
  */
 class BaseEntityTest {
 
+    private R2dbcConverter savedConverter;
+
+    @org.junit.jupiter.api.BeforeEach
+    void setUpConverter() {
+        savedConverter = DatabaseUtils.R2DBC_CONVERTER;
+        R2dbcConverter stub = mock(R2dbcConverter.class);
+        when(stub.writeValue(any(), any(TypeInformation.class))).thenAnswer(inv -> inv.getArgument(0));
+        DatabaseUtils.R2DBC_CONVERTER = stub;
+    }
+
+    @org.junit.jupiter.api.AfterEach
+    void tearDownConverter() {
+        DatabaseUtils.R2DBC_CONVERTER = savedConverter;
+    }
+
     @Table("test_entity")
     static class TestEntity extends AbstractEntity<UUID> {
         private String name;

@@ -4,6 +4,7 @@ import com.plate.boot.commons.query.QueryFragment;
 import com.plate.boot.commons.utils.BeanUtils;
 import com.plate.boot.commons.utils.ContextUtils;
 import com.plate.boot.commons.utils.DatabaseUtils;
+import com.plate.boot.commons.utils.TenantWriteScope;
 import lombok.RequiredArgsConstructor;
 import org.springframework.cache.annotation.CacheConfig;
 import org.springframework.cache.annotation.CacheEvict;
@@ -16,6 +17,7 @@ import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 import java.time.Duration;
+import java.util.UUID;
 
 /**
  * Group Service Class
@@ -70,12 +72,21 @@ public class GroupsService {
      */
     @CacheEvict(allEntries = true)
     public Mono<Group> operate(GroupReq request) {
-        var dataMono = this.groupsRepository.findByCode(request.getCode()).defaultIfEmpty(request.toGroup());
-        dataMono = dataMono.flatMap(data -> {
-            BeanUtils.copyProperties(request, data, true);
-            return this.save(data);
+        return TenantWriteScope.resolveForWrite(request.getTenantCode()).flatMap(targetTenant -> {
+            Mono<Group> dataMono = TenantWriteScope.<Group>find(() -> this.groupsRepository.findByCode(request.getCode()),
+                            tenant -> this.groupsRepository.findByCodeAndTenantCode(request.getCode(), tenant))
+                    .switchIfEmpty(Mono.defer(() -> {
+                        request.setTenantCode(targetTenant);
+                        return Mono.just(request.toGroup());
+                    }));
+            return dataMono.flatMap(data -> {
+                UUID tenant = data.getTenantCode() != null ? data.getTenantCode() : targetTenant;
+                request.setTenantCode(tenant);
+                BeanUtils.copyProperties(request, data, true);
+                data.setTenantCode(tenant);
+                return this.save(data);
+            });
         });
-        return dataMono;
     }
 
     /**
@@ -86,7 +97,8 @@ public class GroupsService {
      */
     @CacheEvict(allEntries = true)
     public Mono<Void> delete(GroupReq request) {
-        return this.groupsRepository.findByCode(request.getCode())
+        return TenantWriteScope.<Group>find(() -> this.groupsRepository.findByCode(request.getCode()),
+                        tenant -> this.groupsRepository.findByCodeAndTenantCode(request.getCode(), tenant))
                 .doOnNext(res -> ContextUtils.eventPublisher(GroupEvent.delete(res)))
                 .delayElement(Duration.ofSeconds(2))
                 .flatMap(this.groupsRepository::delete);
@@ -105,9 +117,12 @@ public class GroupsService {
                     .doOnNext(res -> ContextUtils.eventPublisher(GroupEvent.insert(res)));
         } else {
             // Update group, preserving creation time and code information
-            return this.groupsRepository.findById(group.getId()).flatMap(old -> {
+            return TenantWriteScope.<Group>find(() -> this.groupsRepository.findById(group.getId()),
+                            tenant -> this.groupsRepository.findByIdAndTenantCode(group.getId(), tenant))
+                    .flatMap(old -> {
                         group.setCreatedAt(old.getCreatedAt());
                         group.setCode(old.getCode());
+                        group.setTenantCode(old.getTenantCode());
                         return this.groupsRepository.save(group);
                     })
                     .doOnNext(res -> ContextUtils.eventPublisher(GroupEvent.update(res)));

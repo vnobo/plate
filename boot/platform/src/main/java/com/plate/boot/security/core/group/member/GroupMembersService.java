@@ -2,6 +2,9 @@ package com.plate.boot.security.core.group.member;
 
 import com.plate.boot.commons.query.QueryFragment;
 import com.plate.boot.commons.utils.DatabaseUtils;
+import com.plate.boot.commons.utils.TenantWriteScope;
+import com.plate.boot.security.core.group.GroupsRepository;
+import com.plate.boot.security.core.user.UsersRepository;
 import com.plate.boot.security.core.group.GroupEvent;
 import com.plate.boot.security.core.user.UserEvent;
 import lombok.RequiredArgsConstructor;
@@ -13,10 +16,13 @@ import org.springframework.context.event.EventListener;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.relational.core.query.Criteria;
 import org.springframework.data.relational.core.query.Query;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
+
+import java.util.UUID;
 
 /**
  * Service class for managing group members, providing operations to search, page, operate (update or create),
@@ -33,6 +39,8 @@ import reactor.core.publisher.Mono;
 public class GroupMembersService {
 
     private final GroupMembersRepository memberRepository;
+    private final GroupsRepository groupsRepository;
+    private final UsersRepository usersRepository;
 
     /**
      * Search for group members based on the provided request criteria and pagination information.
@@ -72,9 +80,22 @@ public class GroupMembersService {
      */
     @CacheEvict(allEntries = true)
     public Mono<GroupMember> operate(GroupMemberReq request) {
-        var dataMono = DatabaseUtils.ENTITY_TEMPLATE.selectOne(Query.query(request.toCriteria()), GroupMember.class)
-                .defaultIfEmpty(request.toGroupMember());
-        return dataMono.flatMap(this::save);
+        return TenantWriteScope.tenant().flatMap(scope -> {
+            if (scope.isEmpty()) {
+                var dataMono = DatabaseUtils.ENTITY_TEMPLATE
+                        .selectOne(Query.query(request.toCriteria()), GroupMember.class)
+                        .defaultIfEmpty(request.toGroupMember());
+                return dataMono.flatMap(this::save);
+            }
+            UUID tenant = scope.get();
+            return this.requireMemberTarget(request.getGroupCode(), request.getUserCode(), tenant)
+                    .then(Mono.defer(() -> DatabaseUtils.ENTITY_TEMPLATE.selectOne(Query.query(
+                                    Criteria.where("groupCode").is(request.getGroupCode())
+                                            .and("userCode").is(request.getUserCode())),
+                                    GroupMember.class)
+                            .defaultIfEmpty(request.toGroupMember())
+                            .flatMap(this::save)));
+        });
     }
 
     /**
@@ -86,11 +107,25 @@ public class GroupMembersService {
     public Mono<GroupMember> save(GroupMember groupMember) {
         // Create new group member
         if (groupMember.isNew()) {
-            return this.memberRepository.save(groupMember);
+            return TenantWriteScope.tenant().flatMap(scope -> {
+                if (scope.isEmpty()) {
+                    return this.memberRepository.save(groupMember);
+                }
+                return this.requireMemberTarget(groupMember.getGroupCode(), groupMember.getUserCode(), scope.get())
+                        .then(Mono.defer(() -> this.memberRepository.save(groupMember)));
+            });
         } else {
             // Update existing group member
             return this.memberRepository.findById(groupMember.getId())
-                    .flatMap(old -> this.memberRepository.save(groupMember));
+                    .flatMap(old -> TenantWriteScope.tenant().flatMap(scope -> {
+                        if (scope.isEmpty()) {
+                            return this.memberRepository.save(groupMember);
+                        }
+                        groupMember.setGroupCode(old.getGroupCode());
+                        groupMember.setUserCode(old.getUserCode());
+                        return this.requireMemberTarget(old.getGroupCode(), old.getUserCode(), scope.get())
+                                .then(Mono.defer(() -> this.memberRepository.save(groupMember)));
+                    }));
         }
     }
 
@@ -102,7 +137,27 @@ public class GroupMembersService {
      */
     @CacheEvict(allEntries = true)
     public Mono<Void> delete(GroupMemberReq request) {
-        return this.memberRepository.delete(request.toGroupMember());
+        return TenantWriteScope.tenant().flatMap(scope -> {
+            if (scope.isEmpty()) {
+                return this.memberRepository.delete(request.toGroupMember());
+            }
+            return this.memberRepository.findById(request.getId())
+                    .flatMap(old -> this.requireGroup(old.getGroupCode(), scope.get())
+                            .then(Mono.defer(() -> this.memberRepository.delete(old))));
+        });
+    }
+
+    private Mono<Void> requireMemberTarget(UUID groupCode, UUID userCode, UUID tenantCode) {
+        return this.requireGroup(groupCode, tenantCode)
+                .then(Mono.defer(() -> this.usersRepository.findByCodeAndTenantCode(userCode, tenantCode)
+                        .switchIfEmpty(Mono.error(TenantWriteScope.forbidden()))
+                        .then()));
+    }
+
+    private Mono<Void> requireGroup(UUID groupCode, UUID tenantCode) {
+        return this.groupsRepository.findByCodeAndTenantCode(groupCode, tenantCode)
+                .switchIfEmpty(Mono.error(TenantWriteScope.forbidden()))
+                .then();
     }
 
     /**

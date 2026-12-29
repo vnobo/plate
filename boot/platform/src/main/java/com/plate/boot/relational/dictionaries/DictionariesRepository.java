@@ -26,6 +26,24 @@ public interface DictionariesRepository extends R2dbcRepository<Dictionary, Long
     Mono<Dictionary> findByCode(UUID code);
 
     /**
+     * Finds a dictionary by code within a specific tenant (shared default rows excluded).
+     *
+     * @param code       the unique dictionary code
+     * @param tenantCode the owning tenant code
+     * @return a Mono emitting the matching dictionary, or empty
+     */
+    Mono<Dictionary> findByCodeAndTenantCode(UUID code, UUID tenantCode);
+
+    /**
+     * Finds a dictionary by id within a specific tenant (shared default rows excluded).
+     *
+     * @param id         the dictionary id
+     * @param tenantCode the owning tenant code
+     * @return a Mono emitting the matching dictionary, or empty
+     */
+    Mono<Dictionary> findByIdAndTenantCode(Long id, UUID tenantCode);
+
+    /**
      * Finds a dictionary by tenant code, type, and key combination.
      * This corresponds to the unique constraint on these three fields.
      *

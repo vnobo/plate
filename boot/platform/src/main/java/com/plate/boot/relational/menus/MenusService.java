@@ -5,6 +5,7 @@ import com.plate.boot.commons.exception.RestServerException;
 import com.plate.boot.commons.utils.BeanUtils;
 import com.plate.boot.commons.utils.ContextUtils;
 import com.plate.boot.commons.utils.DatabaseUtils;
+import com.plate.boot.commons.utils.TenantWriteScope;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.cache.annotation.CacheConfig;
@@ -20,6 +21,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
+
+import java.util.UUID;
 
 /**
  * Service class for managing {@link Menu} entities.
@@ -84,12 +87,15 @@ public class MenusService {
     @Transactional(rollbackFor = Exception.class)
     public Mono<Menu> add(MenuReq request) {
         log.debug("Menu add request: {}", request);
-        var existsMono = this.menusRepository.findByTenantCodeAndAuthority(request.getTenantCode(), request.getAuthority());
-        existsMono = existsMono.flatMap(_ -> Mono.error(RestServerException.withStatus(HttpStatus.CONFLICT,
-                "Add menu[" + request.getName() + "] is exists",
-                new IllegalArgumentException("The menu already exists, please try another name. is params: "
-                        + request.getAuthority()))));
-        return existsMono.switchIfEmpty(Mono.defer(() -> this.operate(request)));
+        return TenantWriteScope.resolveForWrite(request.getTenantCode()).flatMap(targetTenant -> {
+            request.setTenantCode(targetTenant);
+            var existsMono = this.menusRepository.findByTenantCodeAndAuthority(targetTenant, request.getAuthority());
+            existsMono = existsMono.flatMap(_ -> Mono.error(RestServerException.withStatus(HttpStatus.CONFLICT,
+                    "Add menu[" + request.getName() + "] is exists",
+                    new IllegalArgumentException("The menu already exists, please try another name. is params: "
+                            + request.getAuthority()))));
+            return existsMono.switchIfEmpty(Mono.defer(() -> this.operate(request)));
+        });
     }
 
     /**
@@ -102,13 +108,14 @@ public class MenusService {
     @Transactional(rollbackFor = Exception.class)
     public Mono<Menu> modify(MenuReq request) {
         log.debug("Menu update request: {}", request);
-        var oldMunuMono = this.menusRepository.findByCode(request.getCode())
+        var oldMunuMono = this.findByCodeScoped(request.getCode())
                 .switchIfEmpty(Mono.error(RestServerException.withStatus(HttpStatus.NOT_FOUND,
                         "Modify menu [" + request.getName() + "] is empty",
                         new IllegalArgumentException("The menu does not exist, please choose another name. is code: "
                                 + request.getCode()))));
         return oldMunuMono.flatMap(old -> {
             request.setId(old.getId());
+            request.setTenantCode(old.getTenantCode());
             request.setAuthority(old.getAuthority());
             return this.operate(request);
         });
@@ -123,14 +130,23 @@ public class MenusService {
     @CacheEvict(allEntries = true)
     public Mono<Menu> operate(MenuReq request) {
         log.debug("Menu operate request: {}", request);
-        return this.menusRepository.findByCode(request.getCode())
-                .switchIfEmpty(Mono.defer(() -> this.menusRepository
-                        .findByTenantCodeAndAuthority(request.getTenantCode(), request.getAuthority())))
-                .defaultIfEmpty(request.toMenu())
-                .flatMap(user -> {
-                    BeanUtils.copyProperties(request, user, true);
-                    return this.save(user);
-                });
+        return TenantWriteScope.resolveForWrite(request.getTenantCode()).flatMap(targetTenant -> {
+            Mono<Menu> existingMono = this.findByCodeScoped(request.getCode())
+                    .switchIfEmpty(Mono.defer(() -> this.menusRepository
+                            .findByTenantCodeAndAuthority(targetTenant, request.getAuthority())));
+            return existingMono
+                    .switchIfEmpty(Mono.defer(() -> {
+                        request.setTenantCode(targetTenant);
+                        return Mono.just(request.toMenu());
+                    }))
+                    .flatMap(menu -> {
+                        UUID tenant = menu.getTenantCode() != null ? menu.getTenantCode() : targetTenant;
+                        request.setTenantCode(tenant);
+                        BeanUtils.copyProperties(request, menu, true);
+                        menu.setTenantCode(tenant);
+                        return this.save(menu);
+                    });
+        });
     }
 
     /**
@@ -145,13 +161,15 @@ public class MenusService {
             return this.menusRepository.save(menu)
                     .doOnNext((res) -> ContextUtils.eventPublisher(MenuEvent.insert(res)));
         } else {
-            return this.menusRepository.findById(menu.getId())
+            return TenantWriteScope.<Menu>find(() -> this.menusRepository.findById(menu.getId()),
+                            tenant -> this.menusRepository.findByIdAndTenantCode(menu.getId(), tenant))
                     .switchIfEmpty(Mono.error(RestServerException.withStatus(HttpStatus.NOT_FOUND,
                             "Menu [" + menu.getCode() + "] not found",
                             new IllegalArgumentException("The menu to update does not exist, code: "
                                     + menu.getCode()))))
                     .flatMap(old -> {
                         menu.setCode(old.getCode());
+                        menu.setTenantCode(old.getTenantCode());
                         menu.setCreatedAt(old.getCreatedAt());
                         return this.menusRepository.save(menu);
                     }).doOnNext((res) -> ContextUtils.eventPublisher(MenuEvent.update(res)));
@@ -169,8 +187,13 @@ public class MenusService {
     @Transactional(rollbackFor = Exception.class)
     public Mono<Void> delete(MenuReq request) {
         log.warn("Delete menu request: {}", request);
-        return this.menusRepository.findByCode(request.getCode())
+        return this.findByCodeScoped(request.getCode())
                 .doOnNext(res -> ContextUtils.eventPublisher(MenuEvent.delete(res)))
                 .flatMap(this.menusRepository::delete);
+    }
+
+    private Mono<Menu> findByCodeScoped(UUID code) {
+        return TenantWriteScope.find(() -> this.menusRepository.findByCode(code),
+                tenant -> this.menusRepository.findByCodeAndTenantCode(code, tenant));
     }
 }

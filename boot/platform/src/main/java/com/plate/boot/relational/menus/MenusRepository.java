@@ -21,6 +21,16 @@ public interface MenusRepository extends R2dbcRepository<Menu, Integer> {
     Mono<Menu> findByCode(UUID code);
 
     /**
+     * Finds a menu by code within a specific tenant (shared default menus excluded).
+     */
+    Mono<Menu> findByCodeAndTenantCode(UUID code, UUID tenantCode);
+
+    /**
+     * Finds a menu by id within a specific tenant (shared default menus excluded).
+     */
+    Mono<Menu> findByIdAndTenantCode(Integer id, UUID tenantCode);
+
+    /**
      * Finds a menu entry based on the provided tenant code and authority.
      *
      * @param tenantCode The unique code that identifies the tenant.

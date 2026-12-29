@@ -4,8 +4,10 @@ import com.plate.boot.commons.utils.ContextUtils;
 import com.plate.boot.commons.utils.DatabaseUtils;
 import com.plate.boot.security.core.group.Group;
 import com.plate.boot.security.core.group.GroupEvent;
+import com.plate.boot.security.core.group.GroupsRepository;
 import com.plate.boot.security.core.user.User;
 import com.plate.boot.security.core.user.UserEvent;
+import com.plate.boot.security.core.user.UsersRepository;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -44,6 +46,12 @@ class GroupMembersServiceTest {
 
     @Mock
     private GroupMembersRepository memberRepository;
+
+    @Mock
+    private GroupsRepository groupsRepository;
+
+    @Mock
+    private UsersRepository usersRepository;
 
     @Mock
     private R2dbcEntityTemplate entityTemplate;
