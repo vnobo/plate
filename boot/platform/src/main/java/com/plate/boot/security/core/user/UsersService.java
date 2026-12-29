@@ -8,6 +8,7 @@ import com.plate.boot.commons.utils.DatabaseUtils;
 import com.plate.boot.commons.utils.TenantWriteScope;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.CacheConfig;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
@@ -40,6 +41,7 @@ import java.util.UUID;
  */
 @Service
 @RequiredArgsConstructor
+@CacheConfig(cacheNames = "users")
 public class UsersService {
 
     private final PasswordEncoder passwordEncoder;
@@ -52,7 +54,8 @@ public class UsersService {
      * @param pageable The pagination information specifying the page number and size of each page.
      * @return A Flux object containing a stream of UserRes data.
      */
-    @Cacheable(cacheNames = "users", key = "T(com.plate.boot.commons.utils.BeanUtils).cacheKey(#request,#pageable)")
+    @Cacheable(key = "T(com.plate.boot.commons.utils.BeanUtils).cacheKey(#request,#pageable) + ':data'",
+            unless = "#result == null || #result.isEmpty()")
     public Flux<@NonNull UserRes> search(UserReq request, Pageable pageable) {
         QueryFragment queryFragment = request.query().pageable(pageable);
         return DatabaseUtils.query(queryFragment.querySql(), queryFragment, UserRes.class);
@@ -69,7 +72,8 @@ public class UsersService {
      * @param pageable The {@link Pageable} object defining the pagination settings.
      * @return A {@link Mono} that emits a single {@link Page} object containing the paged list of users and the total count.
      */
-    @Cacheable(cacheNames = "users", key = "T(com.plate.boot.commons.utils.BeanUtils).cacheKey(#request,#pageable)")
+    @Cacheable(key = "T(com.plate.boot.commons.utils.BeanUtils).cacheKey(#request,#pageable) + ':page'",
+            sync = true)
     public Mono<@NonNull Page<@NonNull UserRes>> page(UserReq request, Pageable pageable) {
         var searchMono = this.search(request, pageable).collectList();
         QueryFragment queryFragment = request.query();
@@ -90,7 +94,7 @@ public class UsersService {
      * @return A Mono that, when subscribed to, emits the newly created User entity upon successful addition,
      * or errors with a RestServerException if the user already exists.
      */
-    @CacheEvict(cacheNames = "users", allEntries = true)
+    @CacheEvict(allEntries = true)
     @Transactional(rollbackFor = Exception.class)
     public Mono<@NonNull User> add(UserReq request) {
         return TenantWriteScope.resolveForWrite(request.getTenantCode()).flatMap(targetTenant -> {
@@ -117,7 +121,7 @@ public class UsersService {
      * @param request A UserReq object containing the updated information for the user, primarily identified by their username.
      * @return A Mono that, when subscribed to, emits the updated User entity after modification or throws an exception if the user was not found.
      */
-    @CacheEvict(cacheNames = "users", allEntries = true)
+    @CacheEvict(allEntries = true)
     @Transactional(rollbackFor = Exception.class)
     public Mono<@NonNull User> modify(UserReq request) {
         return this.findByUsernameScoped(request.getUsername())
@@ -149,7 +153,7 @@ public class UsersService {
      * Internal calls from {@link #add} and {@link #modify} are self-invocations that bypass the
      * Spring cache proxy, so those entry methods declare their own eviction annotations.</p>
      */
-    @CacheEvict(cacheNames = "users", allEntries = true)
+    @CacheEvict(allEntries = true)
     @Transactional(rollbackFor = Exception.class)
     public Mono<@NonNull User> operate(UserReq request) {
         if (StringUtils.hasLength(request.getPassword())) {
@@ -181,7 +185,7 @@ public class UsersService {
      * @return A Mono<Void> which upon subscription initiates the deletion process asynchronously.
      * The Mono will complete empty when the deletion is successful, or error if the operation fails.
      */
-    @CacheEvict(cacheNames = "users", allEntries = true)
+    @CacheEvict(allEntries = true)
     @Transactional(rollbackFor = Exception.class)
     public Mono<@NonNull Void> delete(UserReq request) {
         return this.findByCodeScoped(request.getCode())

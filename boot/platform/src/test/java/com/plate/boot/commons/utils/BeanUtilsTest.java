@@ -1,9 +1,9 @@
 package com.plate.boot.commons.utils;
 
-import com.plate.boot.commons.exception.JsonPointerException;
-import com.plate.boot.commons.exception.RestServerException;
-import com.plate.boot.commons.base.UserAuditor;
 import com.plate.boot.commons.base.AuditorProvider;
+import com.plate.boot.commons.base.UserAuditor;
+import com.plate.boot.commons.exception.JsonPointerException;
+import com.plate.boot.security.core.user.UserReq;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -200,6 +200,40 @@ class BeanUtilsTest {
         String key = BeanUtils.cacheKey(person, PageRequest.of(0, 10));
 
         assertThat(key).contains("name=Alice").contains("age=30").contains("0_10");
+    }
+
+    @Test
+    void cacheKeyExcludesPasswordAndIncludesTenantScope() {
+        UUID tenant = UUID.fromString("11111111-1111-1111-1111-111111111111");
+        UserReq first = new UserReq();
+        first.setUsername("alice");
+        first.setPassword("Secret123");
+        first.setSecurityCode(tenant);
+        UserReq second = new UserReq();
+        second.setUsername("alice");
+        second.setPassword("AnotherSecret456");
+        second.setSecurityCode(tenant);
+
+        String firstKey = BeanUtils.cacheKey(first, PageRequest.of(0, 10));
+        String secondKey = BeanUtils.cacheKey(second, PageRequest.of(0, 10));
+
+        assertThat(firstKey).isEqualTo(secondKey)
+                .contains("username=alice")
+                .contains("tenant=" + tenant)
+                .doesNotContain("Secret123")
+                .doesNotContain("AnotherSecret456");
+    }
+
+    @Test
+    void cacheKeySeparatesDifferentTenants() {
+        UserReq first = new UserReq();
+        first.setUsername("alice");
+        first.setSecurityCode(UUID.fromString("11111111-1111-1111-1111-111111111111"));
+        UserReq second = new UserReq();
+        second.setUsername("alice");
+        second.setSecurityCode(UUID.fromString("22222222-2222-2222-2222-222222222222"));
+
+        assertThat(BeanUtils.cacheKey(first)).isNotEqualTo(BeanUtils.cacheKey(second));
     }
 
     @Test

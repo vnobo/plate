@@ -12,7 +12,6 @@ import com.plate.boot.security.core.user.authority.UserAuthority;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
-import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.data.relational.core.query.Criteria;
 import org.springframework.data.relational.core.query.Query;
 import org.springframework.data.relational.core.query.Update;
@@ -77,7 +76,6 @@ public class SecurityManager implements ReactiveUserDetailsService, ReactiveUser
      * @param newPassword The new password that will replace the existing one.
      * @return A Mono emitting the updated UserDetails with the new password set.
      */
-    @CacheEvict(cacheNames = "security-manager", allEntries = true)
     @Override
     public @NonNull Mono<@NonNull UserDetails> updatePassword(UserDetails userDetails, String newPassword) {
         Query query = Query.query(Criteria.where("username").is(userDetails.getUsername()).ignoreCase(true));
@@ -133,7 +131,6 @@ public class SecurityManager implements ReactiveUserDetailsService, ReactiveUser
      * @param openid   the provider's stable user identifier
      * @return a {@link Mono} emitting the number of updated rows (0 when the user is unknown)
      */
-    @CacheEvict(cacheNames = "security-manager", allEntries = true)
     public Mono<@NonNull Long> bindOauth2(String username, String bindType, String openid) {
         if (!StringUtils.hasText(username) || !StringUtils.hasText(bindType)
                 || !OAUTH2_BIND_TYPE_PATTERN.matcher(bindType).matches() || !StringUtils.hasText(openid)) {

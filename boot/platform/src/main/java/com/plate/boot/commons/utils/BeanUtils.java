@@ -22,8 +22,8 @@ import tools.jackson.databind.JsonNode;
 import java.beans.PropertyDescriptor;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.StringJoiner;
-import java.util.stream.Collectors;
 
 /**
  * Utility methods for bean/map conversion, JSON-path extraction, and serialization of
@@ -36,6 +36,14 @@ import java.util.stream.Collectors;
 @Log4j2
 @Component
 public final class BeanUtils implements InitializingBean {
+
+    /**
+     * Properties excluded from cache key generation: credentials and audit metadata are never
+     * query filters, and including them would leak password hashes into Redis keys.
+     */
+    private static final Set<String> CACHE_KEY_EXCLUDED_PROPERTIES = Set.of(
+            "password", "version", "createdBy", "createdAt", "updatedBy", "updatedAt",
+            "loginTime", "extend", "class", "new");
 
     /**
      * Static reference to the {@link AuditorProvider} instance.
@@ -107,11 +115,12 @@ public final class BeanUtils implements InitializingBean {
     }
 
     /**
-     * Generates a cache key based on the hash codes of the provided objects.
-     * This method is useful for creating unique keys for caching purposes when the key is derived from multiple parameters.
+     * Generates a deterministic cache key from non-empty query properties and optional pagination.
+     * Sensitive and audit properties are excluded, and the tenant security code is always part of
+     * the key so that different tenants never share a cached query result.
      *
-     * @param objects A variable number of objects whose hash codes will be combined to form the cache key.
-     * @return A string representation of the combined hash code, serving as a unique cache key.
+     * @param objects query request beans and/or a {@link Pageable}
+     * @return a stable string representing the cache key
      */
     public static String cacheKey(Object... objects) {
         StringJoiner keyJoiner = new StringJoiner("&");
@@ -122,11 +131,14 @@ public final class BeanUtils implements InitializingBean {
                     keyJoiner.add(sort.getProperty() + "_" + sort.getDirection().name());
                 }
             } else {
-                var objMap = BeanUtils.beanToMap(obj, true);
-                var setStr = objMap.entrySet().stream()
-                        .map(entry -> entry.getKey() + "=" + entry.getValue())
-                        .collect(Collectors.toSet());
-                setStr.forEach(keyJoiner::add);
+                Map<String, Object> objMap = BeanUtils.beanToMap(obj, true);
+                if (objMap != null) {
+                    objMap.entrySet().stream()
+                            .filter(entry -> !CACHE_KEY_EXCLUDED_PROPERTIES.contains(entry.getKey()))
+                            .sorted(Map.Entry.comparingByKey())
+                            .forEach(entry -> keyJoiner.add(entry.getKey() + "=" + entry.getValue()));
+                    keyJoiner.add("tenant=" + objMap.getOrDefault("securityCode", "global"));
+                }
             }
         }
         return keyJoiner.toString();
